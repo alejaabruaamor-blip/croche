@@ -861,6 +861,12 @@ html { scroll-behavior: smooth; }
 .quiz-photo-caption h2 { font-family: 'Fredoka', sans-serif; font-size: 33px; line-height: 1.12; margin: 14px 0 0; font-weight: 600; }
 .quiz-photo-caption em { font-style: normal; color: #b9def7; }
 .quiz-card { min-width: 0; }
+.quiz-intro-list { list-style: none; padding: 0; margin: 0 0 26px; display: grid; gap: 10px; font-size: 13px; line-height: 1.6; }
+.quiz-intro-list li { display: flex; gap: 10px; align-items: flex-start; }
+.quiz-intro-list svg { color: var(--quiz-green); flex: none; margin-top: 3px; }
+.quiz-name-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 9px; }
+.quiz-name-input { width: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--quiz-line); border-radius: 12px; background: var(--quiz-white); color: var(--quiz-ink); font: 500 16px 'Montserrat',sans-serif; }
+.quiz-name-input:focus-visible { outline: 3px solid var(--quiz-blue); outline-offset: 2px; }
 .quiz-progress-label { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 1px; font-weight: 700; color: var(--quiz-muted); }
 .quiz-progress { height: 5px; margin: 12px 0 38px; background: var(--quiz-line); border-radius: 6px; overflow: hidden; }
 .quiz-progress span { height: 100%; display: block; background: var(--quiz-green); transition: width .25s; }

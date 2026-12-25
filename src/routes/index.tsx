@@ -39,6 +39,9 @@ function Index() {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [ready, setReady] = useState(false);
+  const [name, setName] = useState("");
+  const [started, setStarted] = useState(false);
+  const firstName = name.trim().split(/\s+/)[0] ?? "";
   useEffect(() => {
     setReady(true);
   }, []);
@@ -71,7 +74,55 @@ function Index() {
           </div>
         </aside>
         <section className="quiz-card" aria-live="polite">
-          {question ? (
+          {!started ? (
+            <form
+              className="quiz-intro"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (firstName) setStarted(true);
+              }}
+            >
+              <span className="quiz-eyebrow">ANTES DE COMEÇAR</span>
+              <h1>Transforme uma foto especial em crochê, ponto por ponto</h1>
+              <p className="quiz-description">
+                Responda 4 perguntas rápidas para descobrir por onde começar. Depois, assista ao
+                vídeo e conheça a ferramenta.
+              </p>
+              <ul className="quiz-intro-list">
+                <li>
+                  <Check size={15} aria-hidden="true" /> A ferramenta gera o gráfico com as cores a
+                  partir da sua foto
+                </li>
+                <li>
+                  <Check size={15} aria-hidden="true" /> Você não precisa saber desenhar
+                </li>
+                <li>
+                  <Check size={15} aria-hidden="true" /> Para fazer a peça, é preciso saber ponto
+                  baixo
+                </li>
+              </ul>
+              <label className="quiz-name-label" htmlFor="quiz-name">
+                Como você se chama?
+              </label>
+              <input
+                id="quiz-name"
+                className="quiz-name-input"
+                type="text"
+                autoComplete="given-name"
+                placeholder="Digite seu nome"
+                maxLength={40}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <button type="submit" className="quiz-next" disabled={!ready || !firstName}>
+                Começar
+                <ArrowRight size={18} />
+              </button>
+              <div className="quiz-bottom">
+                <span>Leva menos de 1 minuto · Sem enviar fotos</span>
+              </div>
+            </form>
+          ) : question ? (
             <>
               <div className="quiz-progress-label">
                 <span>SEU PRIMEIRO PROJETO</span>
@@ -87,7 +138,7 @@ function Index() {
               >
                 <span style={{ width: `${((step + 1) / 4) * 100}%` }} />
               </div>
-              <span className="quiz-eyebrow">VAMOS CRIAR ALGO SEU</span>
+              <span className="quiz-eyebrow">VAMOS CRIAR ALGO SEU, {firstName.toUpperCase()}</span>
               <h1>{question.title}</h1>
               <p className="quiz-description">{question.description}</p>
               <div className="quiz-options">
@@ -139,7 +190,7 @@ function Index() {
               <span className="quiz-result-icon">
                 <Check size={28} />
               </span>
-              <span className="quiz-eyebrow">SEU PONTO DE PARTIDA</span>
+              <span className="quiz-eyebrow">{firstName.toUpperCase()}, SEU PONTO DE PARTIDA</span>
               <h1>{result.title}</h1>
               <p className="quiz-description">{result.description}</p>
               <div className="quiz-project">
