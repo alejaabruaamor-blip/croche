@@ -45,15 +45,40 @@ export const isValidPhone = (value: string) => {
   return digits >= 10 && digits <= 13;
 };
 
-export type OrderStatus =
-  "pending" | "paid" | "rejected" | "cancelled" | "expired" | "refunded" | "error";
+export const isValidName = (value: string) => value.trim().split(/\s+/).length >= 2;
+
+/** CPF com os dois dígitos verificadores corretos. */
+export function isValidCpf(value: string) {
+  const cpf = value.replace(/\D/g, "");
+  if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+  return [9, 10].every((size) => {
+    let sum = 0;
+    for (let i = 0; i < size; i++) sum += Number(cpf[i]) * (size + 1 - i);
+    return ((sum * 10) % 11) % 10 === Number(cpf[size]);
+  });
+}
+
+/** Dígito verificador do cartão (Luhn). */
+export function isValidCardNumber(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  [...digits].reverse().forEach((char, index) => {
+    const n = Number(char) * (index % 2 ? 2 : 1);
+    sum += n > 9 ? n - 9 : n;
+  });
+  return sum % 10 === 0;
+}
+
+export type OrderStatus = "pending" | "paid" | "rejected" | "cancelled" | "refunded";
 
 export type OrderView = {
   id: string;
+  /** Referência assinada pelo servidor, usada para consultar o pedido. */
+  ref: string;
   status: OrderStatus;
   method: "pix" | "card";
   totalCents: number;
-  statusDetail?: string;
-  pix?: { qrCode: string; qrCodeBase64: string };
+  pixCode?: string;
   links?: { title: string; url: string }[];
 };

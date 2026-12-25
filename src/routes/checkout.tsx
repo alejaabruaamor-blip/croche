@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { CardForm, OrderPanel } from "@/components/checkout-payment";
+import { CardForm, OrderPanel, inputClass } from "@/components/checkout-payment";
 import { usePayment } from "@/hooks/use-payment";
 import {
   ORDER_BUMPS,
   PRODUCT,
   formatBRL,
+  isValidCpf,
   isValidEmail,
+  isValidName,
   isValidPhone,
   totalCents,
   type BumpId,
@@ -21,6 +23,8 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+  const [cpf, setCpf] = useState("");
   const [selectedBumps, setSelectedBumps] = useState<BumpId[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const [secondsLeft, setSecondsLeft] = useState(15 * 60);
@@ -35,8 +39,13 @@ function CheckoutPage() {
   const payment = usePayment();
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
   const total = totalCents(selectedBumps);
-  const buyer = { email, phone, bumps: selectedBumps };
-  const canPay = payment.enabled && showOrderBumps && !payment.busy;
+  const buyer = { name, email, phone, cpf, bumps: selectedBumps };
+  const canPay =
+    Boolean(payment.enabled) &&
+    showOrderBumps &&
+    isValidName(name) &&
+    isValidCpf(cpf) &&
+    !payment.busy;
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const seconds = String(secondsLeft % 60).padStart(2, "0");
 
@@ -116,6 +125,26 @@ function CheckoutPage() {
                 <h2 className="mt-1 font-extrabold text-[#493326]">Seus dados para acesso</h2>
                 <p className="mt-1 text-sm text-[#817466]">Informe seus dados para continuar.</p>
               </div>
+              <label className="block text-sm font-semibold text-[#554638]">
+                Nome completo
+                <input
+                  autoComplete="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Nome e sobrenome"
+                  className={inputClass + " mt-1.5 font-normal"}
+                />
+              </label>
+              <label className="block text-sm font-semibold text-[#554638]">
+                CPF
+                <input
+                  inputMode="numeric"
+                  value={cpf}
+                  onChange={(event) => setCpf(event.target.value)}
+                  placeholder="000.000.000-00"
+                  className={inputClass + " mt-1.5 font-normal"}
+                />
+              </label>
               <div className="space-y-1.5">
                 <label htmlFor="checkout-email" className="text-sm font-semibold text-[#554638]">
                   E-mail
@@ -248,18 +277,17 @@ function CheckoutPage() {
                   Processando pagamento...
                 </p>
               )}
-              {paymentMethod === "card" && canPay && payment.publicKey ? (
+              {paymentMethod === "card" && payment.cardEnabled ? (
                 <CardForm
-                  publicKey={payment.publicKey}
-                  totalCents={total}
-                  email={email.trim()}
-                  onPay={(card) => payment.pay({ ...buyer, method: "card", card })}
+                  disabled={!canPay}
+                  label={payment.busy ? "Processando..." : `Pagar ${formatBRL(total)} no cartão`}
+                  onPay={(card) => payment.pay(buyer, card)}
                 />
               ) : (
                 <button
                   type="button"
                   disabled={!canPay || paymentMethod === "card"}
-                  onClick={() => void payment.pay({ ...buyer, method: "pix" })}
+                  onClick={() => void payment.pay(buyer)}
                   className="w-full rounded-xl bg-[#386447] px-4 py-4 font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-75"
                 >
                   {paymentMethod === "pix" ? "Continuar para Pix" : "Continuar para cartão"}

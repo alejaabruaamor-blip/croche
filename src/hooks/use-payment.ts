@@ -2,115 +2,203 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { BumpId, OrderView } from "@/lib/catalog";
 
-export type CardData = {
-  token: string;
-  paymentMethodId: string;
-  issuerId?: string;
-  installments: number;
-  identification?: { type: string; number: string };
+export type Buyer = {
+  name: string;
+  email: string;
+  phone: string;
+  cpf: string;
+  bumps: BumpId[];
 };
 
-type PayInput = { email: string; phone: string; bumps: BumpId[] } & (
-  { method: "pix" } | { method: "card"; card: CardData }
-);
+export type Card = {
+  holderName: string;
+  cardNumber: string;
+  cvv: string;
+  expMonth: string;
+  expYear: string;
+};
 
-const STORAGE_KEY = "pedido-croche";
+type CaktoSdk = {
+  createToken: (card: Card) => Promise<{ cardToken: string }>;
+  initAntifraud: () => Promise<unknown>;
+  completeAntifraudProfile: () => Promise<unknown>;
+  getAntifraudReference: () => string;
+};
 
-function remember(id: string | null) {
-  try {
-    if (id) localStorage.setItem(STORAGE_KEY, id);
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // armazenamento bloqueado: o pedido vale só enquanto a página estiver aberta
+declare global {
+  interface Window {
+    Cakto?: { CaktoSDK: new (options: { client_id: string }) => CaktoSdk };
   }
 }
 
-function recall() {
-  const fromUrl = new URLSearchParams(window.location.search).get("pedido");
-  if (fromUrl) return fromUrl;
+const SDK_URL = "https://cakto-sdk.pages.dev/cakto-sdk.min.js";
+let sdkPromise: Promise<CaktoSdk> | undefined;
+
+/** Uma única instância por página, com o antifraude iniciado cedo. */
+function loadSdk(clientId: string) {
+  sdkPromise ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = SDK_URL;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("SDK indisponível"));
+    };
+    document.head.appendChild(script);
+  })
+    .then(async () => {
+      if (!window.Cakto) throw new Error("SDK indisponível");
+      const sdk = new window.Cakto.CaktoSDK({ client_id: clientId });
+      await sdk.initAntifraud();
+      return sdk;
+    })
+    .catch((error: unknown) => {
+      sdkPromise = undefined;
+      throw error;
+    });
+  return sdkPromise;
+}
+
+const ORDER_KEY = "pedido-croche";
+const DEVICE_KEY = "aparelho-croche";
+
+function stored(key: string) {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-async function request(url: string, init?: RequestInit) {
+function store(key: string, value: string | null) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // armazenamento bloqueado: vale só enquanto a página estiver aberta
+  }
+}
+
+function fingerprint() {
+  const saved = stored(DEVICE_KEY) ?? crypto.randomUUID();
+  store(DEVICE_KEY, saved);
+  return saved;
+}
+
+function savedOrder(): OrderView | null {
+  try {
+    return JSON.parse(stored(ORDER_KEY) ?? "null") as OrderView | null;
+  } catch {
+    return null;
+  }
+}
+
+async function request<T>(url: string, init?: RequestInit) {
   const response = await fetch(url, init);
-  const body = (await response.json()) as OrderView & { error?: string };
+  const body = (await response.json()) as T & { error?: string };
   if (!response.ok) throw new Error(body.error ?? "Não foi possível concluir.");
   return body;
 }
 
 export function usePayment() {
-  const [config, setConfig] = useState<{ enabled: boolean; publicKey: string | null }>();
+  const [config, setConfig] = useState<{ enabled: boolean; sdkClientId: string | null }>();
   const [order, setOrder] = useState<OrderView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // Mantido entre repetições da MESMA tentativa, para não cobrar duas vezes.
   const attempt = useRef<{ key: string; id: string } | null>(null);
 
+  const show = useCallback((next: OrderView) => {
+    setOrder((previous) => {
+      // A consulta não devolve o código Pix: mantém o que veio na criação.
+      const pixCode = next.pixCode ?? (previous?.id === next.id ? previous.pixCode : undefined);
+      const merged = { ...next, ...(next.status === "pending" && pixCode ? { pixCode } : {}) };
+      store(ORDER_KEY, JSON.stringify(merged));
+      return merged;
+    });
+  }, []);
+
+  const refresh = useCallback(
+    (ref: string) =>
+      request<OrderView>(`/api/pagamentos?pedido=${encodeURIComponent(ref)}`)
+        .then(show)
+        .catch(() => undefined),
+    [show],
+  );
+
   useEffect(() => {
-    void fetch("/api/pagamentos")
-      .then((response) => response.json())
-      .then(setConfig)
-      .catch(() => setConfig({ enabled: false, publicKey: null }));
-    const saved = recall();
+    void request<{ enabled: boolean; sdkClientId: string | null }>("/api/pagamentos")
+      .then((value) => {
+        setConfig(value);
+        if (value.enabled && value.sdkClientId) {
+          void loadSdk(value.sdkClientId).catch(() => undefined);
+        }
+      })
+      .catch(() => setConfig({ enabled: false, sdkClientId: null }));
+    const saved = savedOrder();
     if (saved) {
-      void request(`/api/pagamentos?pedido=${encodeURIComponent(saved)}`)
-        .then(setOrder)
-        .catch(() => undefined);
+      setOrder(saved);
+      void refresh(saved.ref);
     }
-  }, []);
+  }, [refresh]);
 
-  const pendingId = order?.status === "pending" ? order.id : null;
+  const pendingRef = order?.status === "pending" ? order.ref : null;
   useEffect(() => {
-    if (!pendingId) return;
-    const timer = window.setInterval(() => {
-      void request(`/api/pagamentos?pedido=${pendingId}`)
-        .then(setOrder)
-        .catch(() => undefined);
-    }, 5000);
+    if (!pendingRef) return;
+    const timer = window.setInterval(() => void refresh(pendingRef), 5000);
     return () => window.clearInterval(timer);
-  }, [pendingId]);
+  }, [pendingRef, refresh]);
 
-  const pay = useCallback(async (input: PayInput) => {
-    const key = JSON.stringify([
-      input.email,
-      input.bumps,
-      input.method,
-      input.method === "card" ? input.card.token : "",
-    ]);
-    if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() };
-    const orderId = attempt.current.id;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await request("/api/pagamentos", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ orderId, ...input }),
-      });
-      remember(result.id);
-      setOrder(result);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível concluir.");
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const pay = useCallback(
+    async (buyer: Buyer, card?: Card) => {
+      setBusy(true);
+      setError("");
+      try {
+        const key = JSON.stringify([buyer, card ?? "pix"]);
+        if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() };
+        let cardData: { token: string; antifraud: string } | undefined;
+        if (card) {
+          if (!config?.sdkClientId) throw new Error("Cartão indisponível. Use o Pix.");
+          // Número e CVV vão direto para a Cakto; o nosso servidor só recebe o token.
+          const sdk = await loadSdk(config.sdkClientId);
+          const { cardToken } = await sdk.createToken(card);
+          await sdk.completeAntifraudProfile();
+          cardData = { token: cardToken, antifraud: sdk.getAntifraudReference() };
+          // Token é de uso único: cada envio de cartão é uma tentativa nova.
+          attempt.current = { key, id: crypto.randomUUID() };
+        }
+        show(
+          await request<OrderView>("/api/pagamentos", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              ...buyer,
+              orderId: attempt.current.id,
+              fingerprint: fingerprint(),
+              method: card ? "card" : "pix",
+              ...(cardData ? { card: cardData } : {}),
+            }),
+          }),
+        );
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Não foi possível concluir.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [config, show],
+  );
 
   const reset = useCallback(() => {
     attempt.current = null;
-    remember(null);
-    window.history.replaceState(window.history.state, "", "/checkout?lc=upgrade-completo");
+    store(ORDER_KEY, null);
     setOrder(null);
     setError("");
   }, []);
 
   return {
     enabled: config?.enabled,
-    publicKey: config?.publicKey ?? null,
+    cardEnabled: Boolean(config?.sdkClientId),
     order,
     busy,
     error,

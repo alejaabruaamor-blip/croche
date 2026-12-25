@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OfertaRouteImport } from './routes/oferta'
 import { Route as ApiPagamentosRouteImport } from './routes/api/pagamentos'
-import { Route as ApiWebhooksMercadopagoRouteImport } from './routes/api/webhooks/mercadopago'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,25 +34,18 @@ const ApiPagamentosRoute = ApiPagamentosRouteImport.update({
   path: '/api/pagamentos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWebhooksMercadopagoRoute = ApiWebhooksMercadopagoRouteImport.update({
-  id: '/api/webhooks/mercadopago',
-  path: '/api/webhooks/mercadopago',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
-  '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
-  '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,30 +53,13 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
-  '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/checkout'
-    | '/oferta'
-    | '/api/pagamentos'
-    | '/api/webhooks/mercadopago'
+  fullPaths: '/' | '/checkout' | '/oferta' | '/api/pagamentos'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/checkout'
-    | '/oferta'
-    | '/api/pagamentos'
-    | '/api/webhooks/mercadopago'
-  id:
-    | '__root__'
-    | '/'
-    | '/checkout'
-    | '/oferta'
-    | '/api/pagamentos'
-    | '/api/webhooks/mercadopago'
+  to: '/' | '/checkout' | '/oferta' | '/api/pagamentos'
+  id: '__root__' | '/' | '/checkout' | '/oferta' | '/api/pagamentos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -92,7 +67,6 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   OfertaRoute: typeof OfertaRoute
   ApiPagamentosRoute: typeof ApiPagamentosRoute
-  ApiWebhooksMercadopagoRoute: typeof ApiWebhooksMercadopagoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -125,13 +99,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPagamentosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/webhooks/mercadopago': {
-      id: '/api/webhooks/mercadopago'
-      path: '/api/webhooks/mercadopago'
-      fullPath: '/api/webhooks/mercadopago'
-      preLoaderRoute: typeof ApiWebhooksMercadopagoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -140,7 +107,6 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   OfertaRoute: OfertaRoute,
   ApiPagamentosRoute: ApiPagamentosRoute,
-  ApiWebhooksMercadopagoRoute: ApiWebhooksMercadopagoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

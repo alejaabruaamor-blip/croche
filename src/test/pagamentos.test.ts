@@ -1,156 +1,105 @@
 // @vitest-environment node
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createPayment, handleWebhook, readPayment } from "@/lib/pagamentos.server";
+import { createPayment, makeReference, readPayment } from "@/lib/pagamentos.server";
 
-const db = new Map<string, string>();
-const payments = new Map<string, Record<string, unknown>>();
-const sent: Record<string, unknown>[] = [];
+const sent: { headers: Record<string, string>; body: Record<string, unknown> }[] = [];
+let order = { status: "waiting_payment", baseAmount: "29.90", product: { id: "" } };
 
 async function fakeFetch(input: string | URL | Request, init: RequestInit = {}) {
   const url = String(input);
-  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-  if (url === "https://redis.test") {
-    const [command, key, value, ...rest] = JSON.parse(String(init.body));
-    if (command === "GET") return reply({ result: db.get(key) ?? null });
-    if (command === "INCR") {
-      db.set(key, String(Number(db.get(key) ?? 0) + 1));
-      return reply({ result: Number(db.get(key)) });
-    }
-    if (rest.includes("NX") && db.has(key)) return reply({ result: null });
-    db.set(key, String(value));
-    return reply({ result: "OK" });
+  const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  if (url.endsWith("/token/")) return reply({ access_token: "t", expires_in: 36000 });
+  if (url.endsWith("/payments/")) {
+    sent.push({
+      headers: init.headers as Record<string, string>,
+      body: JSON.parse(String(init.body)),
+    });
+    return reply({ id: "pedido-1", status: "waiting_payment", pix: { qrCode: "000201" } });
   }
-  if (url.endsWith("/v1/payments")) {
-    const body = JSON.parse(String(init.body));
-    sent.push(body);
-    const payment = {
-      id: 1000 + sent.length,
-      status: body.token === "token-recusado" ? "rejected" : "pending",
-      transaction_amount: body.transaction_amount,
-      currency_id: "BRL",
-      external_reference: body.external_reference,
-      point_of_interaction: { transaction_data: { qr_code: "000201", qr_code_base64: "aW1n" } },
-    };
-    payments.set(String(payment.id), payment);
-    return reply(payment, 201);
-  }
-  const payment = payments.get(url.split("/").pop() ?? "");
-  return payment ? reply(payment) : reply({}, 404);
+  return reply(order);
 }
 
-const post = (body: object) =>
-  createPayment(
-    new Request("https://site.test/api/pagamentos", { method: "POST", body: JSON.stringify(body) }),
-  );
-const order = (extra: object = {}) => ({
+const body = (extra: object = {}) => ({
   orderId: randomUUID(),
-  email: "cliente@example.com",
+  name: "Maria Souza",
+  email: "Cliente@Example.com",
   phone: "(99) 99999-9999",
-  bumps: ["fe", "papelaria"],
+  cpf: "529.982.247-25",
+  fingerprint: "aparelho-123",
+  bumps: [],
   method: "pix",
   ...extra,
 });
-const status = async (id: string) =>
-  (await readPayment(new Request(`https://site.test/api/pagamentos?pedido=${id}`))).json();
-
-function webhook(paymentId: string, secret = "segredo") {
-  const hash = createHmac("sha256", secret)
-    .update(`id:${paymentId};request-id:r1;ts:1;`)
-    .digest("hex");
-  return handleWebhook(
-    new Request(`https://site.test/api/webhooks/mercadopago?type=payment&data.id=${paymentId}`, {
+const post = (data: object) =>
+  createPayment(
+    new Request("https://site.test/api/pagamentos", {
       method: "POST",
-      headers: { "x-signature": `ts=1,v1=${hash}`, "x-request-id": "r1" },
+      headers: { "x-forwarded-for": randomUUID() },
+      body: JSON.stringify(data),
     }),
   );
-}
+const status = (ref: string) =>
+  readPayment(new Request(`https://site.test/api/pagamentos?pedido=${encodeURIComponent(ref)}`));
 
 beforeEach(() => {
-  db.clear();
-  payments.clear();
   sent.length = 0;
-  vi.stubGlobal("fetch", fakeFetch);
-  const env = {
-    MERCADOPAGO_ACCESS_TOKEN: "t",
-    MERCADOPAGO_PUBLIC_KEY: "p",
-    MERCADOPAGO_WEBHOOK_SECRET: "segredo",
-    KV_REST_API_URL: "https://redis.test",
-    KV_REST_API_TOKEN: "k",
-    SITE_URL: "https://site.test",
-    LINK_ACESSO_COMPLETO: "https://entrega.test/completo",
-    LINK_PACK_FE: "https://entrega.test/fe",
-    LINK_PACK_NATAL: "https://entrega.test/natal",
-    LINK_PACK_BEBE: "https://entrega.test/bebe",
-    LINK_PAPELARIA: "https://entrega.test/papelaria",
+  order = {
+    status: "waiting_payment",
+    baseAmount: "29.90",
+    product: { id: "4ee6f95f-8f3f-47cd-a06c-8e8b5d84526b" },
   };
-  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  vi.stubGlobal("fetch", fakeFetch);
+  vi.stubEnv("CAKTO_CLIENT_ID", "id");
+  vi.stubEnv("CAKTO_CLIENT_SECRET", "segredo");
+  vi.stubEnv("LINK_ACESSO_COMPLETO", "https://entrega.test/completo");
 });
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
-describe("pagamentos", () => {
-  it("fica desligado se faltar um link de entrega", async () => {
-    vi.stubEnv("LINK_PACK_FE", "");
-    expect((await post(order())).status).toBe(503);
+describe("pagamentos Cakto", () => {
+  it("fica desligado sem o link de entrega", async () => {
+    vi.stubEnv("LINK_ACESSO_COMPLETO", "");
+    expect((await post(body())).status).toBe(503);
     expect(sent).toHaveLength(0);
   });
 
-  it("calcula o valor no servidor e não libera acesso só por criar a cobrança", async () => {
-    const result = await (await post(order({ total: 1 }))).json();
-    expect(sent[0]?.["transaction_amount"]).toBe(38.7);
-    expect(result).toMatchObject({
-      status: "pending",
-      totalCents: 3870,
-      pix: { qrCode: "000201" },
+  it("cria o Pix com a oferta do servidor e não libera acesso", async () => {
+    const data = body({ offerId: "outra", amount: 1 });
+    const result = await (await post(data)).json();
+    expect(sent[0]?.headers["x-idempotency-key"]).toBe(data.orderId);
+    expect(sent[0]?.body).toMatchObject({
+      paymentMethod: "pix",
+      items: [{ offerId: "95ofbgo" }],
+      customer: { phone: "5599999999999", docNumber: "52998224725" },
     });
+    expect(result).toMatchObject({ status: "pending", pixCode: "000201", totalCents: 2990 });
     expect(result.links).toBeUndefined();
   });
 
-  it("não cria duas cobranças para o mesmo pedido", async () => {
-    const body = order();
-    await post(body);
-    await post(body);
-    expect(sent).toHaveLength(1);
+  it("libera quando a Cakto confirma e retira no reembolso", async () => {
+    const { ref } = await (await post(body())).json();
+    order.status = "paid";
+    const paid = await (await status(ref)).json();
+    expect(paid.links).toEqual([expect.objectContaining({ url: "https://entrega.test/completo" })]);
+    order.status = "refunded";
+    expect((await (await status(ref)).json()).links).toBeUndefined();
   });
 
-  it("libera só os itens comprados depois do webhook aprovado, e tira no reembolso", async () => {
-    const body = order();
-    await post(body);
-    const payment = payments.get("1001")!;
-    payment["status"] = "approved";
-    expect((await webhook("1001")).status).toBe(200);
-    const paid = await status(body.orderId);
-    expect(paid.status).toBe("paid");
-    expect(paid.links.map((link: { url: string }) => link.url)).toEqual([
-      "https://entrega.test/completo",
-      "https://entrega.test/fe",
-      "https://entrega.test/papelaria",
-    ]);
-    payment["status"] = "refunded";
-    await webhook("1001");
-    const refunded = await status(body.orderId);
-    expect(refunded.status).toBe("refunded");
-    expect(refunded.links).toBeUndefined();
+  it("não libera com valor diferente nem com referência forjada", async () => {
+    const { ref } = await (await post(body())).json();
+    order = { ...order, status: "paid", baseAmount: "1.00" };
+    expect((await (await status(ref)).json()).status).toBe("pending");
+    const forged = makeReference("errado", { id: "pedido-1", method: "pix", bumps: ["fe"] });
+    expect((await status(forged)).status).toBe(404);
   });
 
-  it("rejeita assinatura falsa e valor adulterado", async () => {
-    const body = order();
-    await post(body);
-    const payment = payments.get("1001")!;
-    payment["status"] = "approved";
-    expect((await webhook("1001", "errado")).status).toBe(401);
-    payment["transaction_amount"] = 1;
-    await webhook("1001");
-    expect((await status(body.orderId)).status).toBe("pending");
-  });
-
-  it("mostra cartão recusado", async () => {
-    const card = { token: "token-recusado", paymentMethodId: "visa", installments: 1 };
-    const result = await (await post(order({ method: "card", card }))).json();
-    expect(result.status).toBe("rejected");
+  it("recusa adicional sem oferta e CPF inválido", async () => {
+    expect((await post(body({ bumps: ["fe"] }))).status).toBe(400);
+    expect((await post(body({ cpf: "111.111.111-11" }))).status).toBe(400);
+    expect(sent).toHaveLength(0);
   });
 });

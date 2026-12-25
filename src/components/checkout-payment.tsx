@@ -1,125 +1,103 @@
-import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
+import { useEffect, useState, type FormEvent } from "react";
 
-import type { CardData } from "@/hooks/use-payment";
-import { formatBRL, type OrderView } from "@/lib/catalog";
+import type { Card } from "@/hooks/use-payment";
+import { formatBRL, isValidCardNumber, type OrderView } from "@/lib/catalog";
 
-type BrickData = {
-  token: string;
-  payment_method_id: string;
-  issuer_id?: string | number;
-  installments: number;
-  payer?: { identification?: { type: string; number: string } };
-};
+export const inputClass =
+  "w-full rounded-xl border border-[#ded4c6] bg-[#fffdfa] px-3 py-3 text-base outline-none transition focus:border-[#8b704d] focus:ring-2 focus:ring-[#8b704d]/15";
 
-type Brick = { unmount: () => void };
-
-declare global {
-  interface Window {
-    MercadoPago?: new (
-      publicKey: string,
-      options: { locale: string },
-    ) => {
-      bricks: () => {
-        create: (name: string, container: string, settings: unknown) => Promise<Brick>;
-      };
-    };
-  }
-}
-
-const SDK_URL = "https://sdk.mercadopago.com/js/v2";
-
-function loadSdk() {
-  if (window.MercadoPago) return Promise.resolve();
-  return new Promise<void>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = SDK_URL;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      script.remove();
-      reject(new Error("SDK indisponível"));
-    };
-    document.head.appendChild(script);
-  });
-}
-
-/** Os campos do cartão são do Mercado Pago: número e CVV nunca passam pelo nosso servidor. */
 export function CardForm({
-  publicKey,
-  totalCents,
-  email,
+  disabled,
+  label,
   onPay,
 }: {
-  publicKey: string;
-  totalCents: number;
-  email: string;
-  onPay: (card: CardData) => Promise<void>;
+  disabled: boolean;
+  label: string;
+  onPay: (card: Card) => Promise<void>;
 }) {
-  const [failed, setFailed] = useState(false);
-  const pay = useRef(onPay);
-  pay.current = onPay;
+  const [holderName, setHolderName] = useState("");
+  const [number, setNumber] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [cvv, setCvv] = useState("");
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-    let brick: Brick | undefined;
-    // Espera a digitação do e-mail terminar antes de montar o formulário.
-    const timer = window.setTimeout(() => {
-      void loadSdk()
-        .then(async () => {
-          if (cancelled || !window.MercadoPago) return;
-          const mp = new window.MercadoPago(publicKey, { locale: "pt-BR" });
-          const created = await mp.bricks().create("cardPayment", "card-brick", {
-            initialization: { amount: totalCents / 100, payer: { email } },
-            callbacks: {
-              onReady: () => undefined,
-              onError: () => undefined,
-              onSubmit: (data: BrickData) =>
-                pay.current({
-                  token: data.token,
-                  paymentMethodId: data.payment_method_id,
-                  ...(data.issuer_id ? { issuerId: String(data.issuer_id) } : {}),
-                  installments: data.installments,
-                  ...(data.payer?.identification
-                    ? { identification: data.payer.identification }
-                    : {}),
-                }),
-            },
-          });
-          if (cancelled) created.unmount();
-          else brick = created;
-        })
-        .catch(() => setFailed(true));
-    }, 600);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      brick?.unmount();
-    };
-  }, [publicKey, totalCents, email]);
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const [, expMonth, expYear] = /^(0[1-9]|1[0-2])\/?(\d{2})$/.exec(expiry.trim()) ?? [];
+    if (!isValidCardNumber(number)) return setError("Número do cartão inválido.");
+    if (!expMonth || !expYear) return setError("Validade no formato MM/AA.");
+    if (!/^\d{3,4}$/.test(cvv)) return setError("CVV inválido.");
+    if (!holderName.trim()) return setError("Informe o nome impresso no cartão.");
+    setError("");
+    void onPay({
+      holderName: holderName.trim(),
+      cardNumber: number.replace(/\D/g, ""),
+      cvv,
+      expMonth,
+      expYear,
+    });
+  }
 
-  return failed ? (
-    <p role="alert" className="text-center text-sm text-[#9f2937]">
-      Não foi possível carregar o formulário do cartão. Recarregue a página ou use Pix.
-    </p>
-  ) : (
-    <div id="card-brick" />
+  const fields = [
+    ["Nome impresso no cartão", holderName, setHolderName, "cc-name", "text"],
+    ["Número do cartão", number, setNumber, "cc-number", "numeric"],
+    ["Validade (MM/AA)", expiry, setExpiry, "cc-exp", "numeric"],
+    ["CVV", cvv, setCvv, "cc-csc", "numeric"],
+  ] as const;
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      {fields.map(([title, value, set, autoComplete, mode]) => (
+        <label key={autoComplete} className="block text-sm font-semibold text-[#554638]">
+          {title}
+          <input
+            autoComplete={autoComplete}
+            inputMode={mode}
+            value={value}
+            onChange={(event) => set(event.target.value)}
+            className={inputClass + " mt-1.5 font-normal"}
+          />
+        </label>
+      ))}
+      <p className="text-xs text-[#817466]">Pagamento no cartão à vista.</p>
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-[#9f2937]">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={disabled}
+        className="w-full rounded-xl bg-[#386447] px-4 py-4 font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-75"
+      >
+        {label}
+      </button>
+    </form>
   );
 }
 
 const MESSAGES: Record<Exclude<OrderView["status"], "pending" | "paid">, [string, string]> = {
   rejected: ["Pagamento recusado", "Confira os dados, use outro cartão ou pague com Pix."],
-  expired: ["Pagamento expirado", "O prazo terminou. Gere uma nova cobrança."],
-  cancelled: ["Pagamento cancelado", "Nenhum valor foi confirmado. Você pode tentar de novo."],
+  cancelled: ["Pagamento expirado ou cancelado", "Gere uma nova cobrança."],
   refunded: ["Pagamento devolvido", "Este pedido foi reembolsado."],
-  error: ["Erro ao gerar a cobrança", "Confira os dados e tente novamente."],
 };
 
 export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: () => void }) {
   const [copied, setCopied] = useState(false);
+  const [qr, setQr] = useState("");
+  const { pixCode } = order;
+  useEffect(() => {
+    // A Cakto devolve só o texto do Pix; a imagem é desenhada aqui.
+    if (pixCode)
+      void QRCode.toDataURL(pixCode, { width: 448, margin: 1 }).then(setQr, () => setQr(""));
+  }, [pixCode]);
+
   const [title, text] =
     order.status === "paid"
       ? ["Pagamento aprovado!", "Seu acesso está liberado abaixo. Salve estes links."]
       : order.status === "pending"
-        ? order.pix
+        ? order.method === "pix"
           ? ["Pix aguardando pagamento", "Escaneie o QR Code ou copie o código no app do banco."]
           : ["Pagamento em análise", "Avisaremos aqui assim que houver uma resposta."]
         : MESSAGES[order.status];
@@ -133,28 +111,20 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
       <p className="text-sm text-[#817466]">{text}</p>
       <p className="text-2xl font-black text-[#386447]">{formatBRL(order.totalCents)}</p>
       <p className="break-all text-xs text-[#918579]">Pedido {order.id}</p>
-      {order.pix && (
+      {pixCode && (
         <>
-          <img
-            src={`data:image/png;base64,${order.pix.qrCodeBase64}`}
-            alt="QR Code do Pix"
-            className="mx-auto h-56 w-56"
-          />
+          {qr && <img src={qr} alt="QR Code do Pix" className="mx-auto h-56 w-56" />}
           <textarea
             readOnly
             aria-label="Código Pix copia e cola"
-            value={order.pix.qrCode}
+            value={pixCode}
             rows={3}
             onFocus={(event) => event.target.select()}
             className="w-full break-all rounded-xl border border-[#ded4c6] bg-[#fffdfa] p-3 text-xs"
           />
           <button
             type="button"
-            onClick={() =>
-              void navigator.clipboard.writeText(order.pix?.qrCode ?? "").then(() => {
-                setCopied(true);
-              })
-            }
+            onClick={() => void navigator.clipboard.writeText(pixCode).then(() => setCopied(true))}
             className="w-full rounded-xl bg-[#386447] px-4 py-4 font-extrabold text-white"
           >
             {copied ? "Código copiado!" : "Copiar código Pix"}
@@ -172,14 +142,9 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
           Acessar: {link.title}
         </a>
       ))}
-      {order.status !== "pending" && order.status !== "paid" && (
+      {order.status !== "paid" && (
         <button type="button" onClick={onRestart} className="font-bold text-[#386447] underline">
-          Tentar novamente
-        </button>
-      )}
-      {order.status === "pending" && (
-        <button type="button" onClick={onRestart} className="text-sm text-[#918579] underline">
-          Fazer outro pedido
+          {order.status === "pending" ? "Fazer outro pedido" : "Tentar novamente"}
         </button>
       )}
     </section>
