@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   ORDER_BUMPS,
   PRODUCT,
+  isValidCpf,
   isValidEmail,
   isValidName,
   isValidPhone,
@@ -126,6 +127,7 @@ const createSchema = z
     name: z.string().max(120).refine(isValidName),
     email: z.string().max(200).refine(isValidEmail),
     phone: z.string().max(30).refine(isValidPhone),
+    cpf: z.string().max(20).refine(isValidCpf),
     fingerprint: z.string().min(8).max(100),
     bumps: z.array(z.enum(["fe", "natal", "bebe", "papelaria"])).max(4),
     method: z.enum(["pix", "card"]),
@@ -181,6 +183,8 @@ export async function createPayment(request: Request) {
           email: input.email.trim().toLowerCase(),
           phone: digits.length <= 11 ? `55${digits}` : digits,
           fingerprint: input.fingerprint,
+          docType: "cpf",
+          docNumber: input.cpf.replace(/\D/g, ""),
           ...(ip ? { ip } : {}),
         },
         items: [{ offerId, quantity: 1 }],
@@ -194,9 +198,12 @@ export async function createPayment(request: Request) {
       }),
     });
     if (!response.ok) {
-      // Só o status e os nomes dos campos: o corpo pode repetir dados do comprador.
-      const detail = (await response.json().catch(() => ({}))) as object;
-      console.error("Cakto recusou a cobrança", response.status, Object.keys(detail));
+      // O corpo pode repetir dados do comprador: e-mails e números longos saem mascarados.
+      const detail = (await response.text().catch(() => ""))
+        .replace(/[^\s"@]+@[^\s"@]+/g, "[email]")
+        .replace(/\d{6,}/g, "[numero]")
+        .slice(0, 500);
+      console.error(`Cakto recusou a cobrança ${response.status} ${detail}`);
       return json(
         { error: "Não foi possível gerar a cobrança. Confira os dados e tente novamente." },
         response.status < 500 ? 400 : 502,

@@ -6,6 +6,7 @@ export type Buyer = {
   name: string;
   email: string;
   phone: string;
+  cpf: string;
   bumps: BumpId[];
 };
 
