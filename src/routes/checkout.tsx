@@ -337,6 +337,73 @@ function CheckoutPage() {
                 <span className="text-lg">{formatBRL(total)}</span>
               </div>
             </section>
+
+            <section className="mt-5 space-y-3">
+              <div className="px-1">
+                <p className="text-[11px] font-bold tracking-[.15em] text-[#9a8065]">
+                  GALERIA DE INSPIRAÇÕES
+                </p>
+                <h2 className="mt-1 text-lg font-extrabold text-[#493326]">
+                  Veja quantas ideias podem nascer de uma foto
+                </h2>
+                <p className="text-sm text-[#817466]">
+                  Cada imagem é uma inspiração para criar uma peça única, cheia de carinho.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  {
+                    image: "inspiracao-01.webp",
+                    text: "Uma lembrança especial pode ganhar vida em cada ponto do crochê.",
+                  },
+                  {
+                    image: "inspiracao-02.webp",
+                    text: "O resultado fica ainda mais bonito quando a peça carrega uma história.",
+                  },
+                  {
+                    image: "inspiracao-03.webp",
+                    text: "Dá vontade de escolher outra foto e começar um novo projeto!",
+                  },
+                  {
+                    image: "inspiracao-04.webp",
+                    text: "Uma ideia personalizada para transformar carinho em arte feita à mão.",
+                  },
+                  {
+                    image: "inspiracao-05.webp",
+                    text: "As cores e os detalhes ajudam a deixar cada criação com a sua identidade.",
+                  },
+                  {
+                    image: "inspiracao-06.webp",
+                    text: "É uma forma criativa de eternizar pessoas e momentos importantes.",
+                  },
+                  {
+                    image: "inspiracao-07.webp",
+                    text: "Imagine presentear alguém com uma peça feita a partir de uma foto especial.",
+                  },
+                ].map((item, index) => (
+                  <article
+                    key={item.image}
+                    className="overflow-hidden rounded-2xl border border-[#eadfce] bg-white shadow-[0_6px_18px_rgba(72,51,35,0.06)]"
+                  >
+                    <img
+                      src={`/images/inspiracoes/${item.image}`}
+                      alt={`Inspiração de crochê personalizada ${index + 1}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-square w-full object-cover"
+                    />
+                    <div className="p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#9a8065]">
+                        Inspiração {String(index + 1).padStart(2, "0")}
+                      </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#65594d]">
+                        “{item.text}”
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
           </>
         )}
         <p className="mt-5 text-center text-xs text-[#918579]">
