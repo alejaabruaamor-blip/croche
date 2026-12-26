@@ -15,14 +15,14 @@ import {
 } from "./catalog";
 
 const API = "https://api.cakto.com.br/public_api";
-const PRODUCT_ID = "4ee6f95f-8f3f-47cd-a06c-8e8b5d84526b";
+const PRODUCT_ID = "189439cf-c4af-40e0-956e-2aa648c627ee";
 
 /**
  * A API da Cakto aceita UM item por cobrança. Cada combinação de adicionais precisa de uma
  * oferta própria no produto, com o preço somado. Chave: ids em ordem alfabética, com "+".
  */
 export const OFFERS: Record<string, string> = {
-  "": "95ofbgo",
+  "": "6jpywkd",
 };
 
 const BUMP_LINKS: Record<BumpId, string> = {

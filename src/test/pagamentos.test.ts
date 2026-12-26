@@ -48,7 +48,7 @@ beforeEach(() => {
   order = {
     status: "waiting_payment",
     baseAmount: "29.90",
-    product: { id: "4ee6f95f-8f3f-47cd-a06c-8e8b5d84526b" },
+    product: { id: "189439cf-c4af-40e0-956e-2aa648c627ee" },
   };
   vi.stubGlobal("fetch", fakeFetch);
   vi.stubEnv("CAKTO_CLIENT_ID", "id");
@@ -73,7 +73,7 @@ describe("pagamentos Cakto", () => {
     expect(sent[0]?.headers["x-idempotency-key"]).toBe(data.orderId);
     expect(sent[0]?.body).toMatchObject({
       paymentMethod: "pix",
-      items: [{ offerId: "95ofbgo" }],
+      items: [{ offerId: "6jpywkd" }],
       customer: { phone: "5599999999999", docNumber: "52998224725" },
     });
     expect(result).toMatchObject({ status: "pending", pixCode: "000201", totalCents: 2990 });
