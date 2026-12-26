@@ -69,9 +69,9 @@ function CheckoutPage() {
   const seconds = String(secondsLeft % 60).padStart(2, "0");
 
   return (
-    <main className="min-h-screen bg-[#f5eee3] px-4 pb-10 pt-4 text-[#382b21]">
+    <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#fff8ed_0%,_#f5eee3_48%,_#efe5d7_100%)] px-4 pb-10 pt-4 text-[#382b21]">
       <div className="mx-auto max-w-xl">
-        <div className="mb-4 rounded-xl border border-[#d8c19a] bg-[#4a3327] px-4 py-3 text-center text-white shadow-sm">
+        <div className="mb-4 rounded-xl border border-[#a91f2b] bg-gradient-to-r from-[#8f1724] via-[#bd2935] to-[#8f1724] px-4 py-3 text-center text-white shadow-sm">
           <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#e8d2a8]">
             Condição especial disponível nesta visita
           </p>
@@ -89,7 +89,7 @@ function CheckoutPage() {
           </p>
         </div>
 
-        <header className="relative mb-5 overflow-hidden rounded-2xl border border-[#d6bd91] bg-gradient-to-br from-[#fffaf0] via-[#f2e2c8] to-[#e6c99e] px-6 py-7 text-center shadow-[0_8px_24px_rgba(82,57,35,0.10)]">
+        <header className="relative mb-5 overflow-hidden rounded-2xl border border-[#d9c29f] bg-[linear-gradient(145deg,#fffdf8_0%,#f8ead5_52%,#ead1ad_100%)] px-6 py-7 text-center shadow-[0_16px_38px_rgba(82,57,35,0.13)]">
           <div className="absolute -right-7 -top-8 h-32 w-32 rounded-full border-[14px] border-[#d6b77f]/25" />
           <div className="absolute -bottom-12 -left-8 h-36 w-36 rounded-full border-[14px] border-[#a77a4c]/10" />
           <div className="relative">
@@ -99,7 +99,7 @@ function CheckoutPage() {
             <p className="text-[11px] font-extrabold tracking-[.22em] text-[#8b633b]">
               RETRATO EM CROCHÊ
             </p>
-            <h1 className="mt-2 text-2xl font-black leading-tight text-[#493326] sm:text-3xl">
+            <h1 className="mt-2 text-[27px] font-black leading-[1.12] tracking-tight text-[#493326] sm:text-4xl">
               SEU PEDIDO ESTÁ QUASE PRONTO
             </h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#705943]">
@@ -115,7 +115,7 @@ function CheckoutPage() {
           <OrderPanel order={payment.order} onRestart={payment.reset} />
         ) : (
           <>
-            <section className="mb-4 rounded-2xl border border-[#e6d8c5] bg-white p-5 shadow-sm">
+            <section className="mb-4 rounded-2xl border border-[#eadfce] bg-white p-5 shadow-[0_8px_24px_rgba(72,51,35,0.06)]">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-bold tracking-[.15em] text-[#9a8065]">
@@ -136,7 +136,7 @@ function CheckoutPage() {
               </div>
             </section>
 
-            <section className="mb-4 space-y-3 rounded-2xl border border-[#e6d8c5] bg-white p-5 shadow-sm">
+            <section className="mb-4 space-y-3 rounded-2xl border border-[#eadfce] bg-white p-5 shadow-[0_8px_24px_rgba(72,51,35,0.06)]">
               <div>
                 <p className="text-[11px] font-bold tracking-[.15em] text-[#9a8065]">
                   PRÓXIMO PASSO
@@ -252,7 +252,7 @@ function CheckoutPage() {
               </div>
             )}
 
-            <section className="space-y-4 rounded-2xl border border-[#e6d8c5] bg-white p-5 shadow-sm">
+            <section className="space-y-4 rounded-2xl border border-[#eadfce] bg-white p-5 shadow-[0_8px_24px_rgba(72,51,35,0.06)]">
               <h2 className="font-extrabold text-[#493326]">Forma de pagamento</h2>
               <div className="grid grid-cols-2 gap-3">
                 <button
