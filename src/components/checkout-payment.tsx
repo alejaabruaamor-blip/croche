@@ -48,6 +48,9 @@ export function CardForm({
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      <p className="rounded-xl border border-[#cfe0d3] bg-[#f2f8f3] px-3 py-2 text-center text-sm font-bold text-[#386447]">
+        🔒 Pagamento seguro, processado pela Cakto
+      </p>
       {fields.map(([title, value, set, autoComplete, mode]) => (
         <label key={autoComplete} className="block text-sm font-semibold text-[#554638]">
           {title}
@@ -73,6 +76,11 @@ export function CardForm({
       >
         {label}
       </button>
+      <ul className="space-y-1.5 text-xs text-[#705943]">
+        <li>🔐 Conexão criptografada (HTTPS)</li>
+        <li>💳 Número e CVV vão direto para a Cakto. O site não guarda os dados do cartão.</li>
+        <li>🛡️ Garantia de 7 dias</li>
+      </ul>
     </form>
   );
 }

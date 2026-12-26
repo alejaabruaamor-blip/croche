@@ -45,18 +45,10 @@ export const isValidPhone = (value: string) => {
   return digits >= 10 && digits <= 13;
 };
 
-export const isValidName = (value: string) => value.trim().split(/\s+/).length >= 2;
+export const isValidName = (value: string) => value.trim().length >= 2;
 
-/** CPF com os dois dígitos verificadores corretos. */
-export function isValidCpf(value: string) {
-  const cpf = value.replace(/\D/g, "");
-  if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
-  return [9, 10].every((size) => {
-    let sum = 0;
-    for (let i = 0; i < size; i++) sum += Number(cpf[i]) * (size + 1 - i);
-    return ((sum * 10) % 11) % 10 === Number(cpf[size]);
-  });
-}
+/** Onde a pressel guarda o nome para o checkout preencher sozinho. */
+export const NAME_KEY = "nome-croche";
 
 /** Dígito verificador do cartão (Luhn). */
 export function isValidCardNumber(value: string) {

@@ -26,7 +26,6 @@ const body = (extra: object = {}) => ({
   name: "Maria Souza",
   email: "Cliente@Example.com",
   phone: "(99) 99999-9999",
-  cpf: "529.982.247-25",
   fingerprint: "aparelho-123",
   bumps: [],
   method: "pix",
@@ -74,7 +73,7 @@ describe("pagamentos Cakto", () => {
     expect(sent[0]?.body).toMatchObject({
       paymentMethod: "pix",
       items: [{ offerId: "95ofbgo" }],
-      customer: { phone: "5599999999999", docNumber: "52998224725" },
+      customer: { phone: "5599999999999" },
     });
     expect(result).toMatchObject({ status: "pending", pixCode: "000201", totalCents: 2990 });
     expect(result.links).toBeUndefined();
@@ -97,9 +96,9 @@ describe("pagamentos Cakto", () => {
     expect((await status(forged)).status).toBe(404);
   });
 
-  it("recusa adicional sem oferta e CPF inválido", async () => {
+  it("recusa adicional sem oferta e nome vazio", async () => {
     expect((await post(body({ bumps: ["fe"] }))).status).toBe(400);
-    expect((await post(body({ cpf: "111.111.111-11" }))).status).toBe(400);
+    expect((await post(body({ name: " " }))).status).toBe(400);
     expect(sent).toHaveLength(0);
   });
 });

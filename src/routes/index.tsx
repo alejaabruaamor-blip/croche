@@ -1,3 +1,4 @@
+import { NAME_KEY } from "@/lib/catalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowLeft, Check, Heart } from "lucide-react";
@@ -79,7 +80,13 @@ function Index() {
               className="quiz-intro"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (firstName) setStarted(true);
+                if (!firstName) return;
+                try {
+                  localStorage.setItem(NAME_KEY, name.trim());
+                } catch {
+                  // armazenamento bloqueado: o checkout pede o nome de novo
+                }
+                setStarted(true);
               }}
             >
               <span className="quiz-eyebrow">ANTES DE COMEÇAR</span>

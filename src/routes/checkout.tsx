@@ -5,9 +5,9 @@ import { CardForm, OrderPanel, inputClass } from "@/components/checkout-payment"
 import { usePayment } from "@/hooks/use-payment";
 import {
   ORDER_BUMPS,
+  NAME_KEY,
   PRODUCT,
   formatBRL,
-  isValidCpf,
   isValidEmail,
   isValidName,
   isValidPhone,
@@ -24,7 +24,6 @@ function CheckoutPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
-  const [cpf, setCpf] = useState("");
   const [selectedBumps, setSelectedBumps] = useState<BumpId[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const [secondsLeft, setSecondsLeft] = useState(15 * 60);
@@ -36,16 +35,19 @@ function CheckoutPage() {
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    try {
+      setName((current) => current || (localStorage.getItem(NAME_KEY) ?? ""));
+    } catch {
+      // armazenamento bloqueado: a cliente digita o nome
+    }
+  }, []);
+
   const payment = usePayment();
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
   const total = totalCents(selectedBumps);
-  const buyer = { name, email, phone, cpf, bumps: selectedBumps };
-  const canPay =
-    Boolean(payment.enabled) &&
-    showOrderBumps &&
-    isValidName(name) &&
-    isValidCpf(cpf) &&
-    !payment.busy;
+  const buyer = { name, email, phone, bumps: selectedBumps };
+  const canPay = Boolean(payment.enabled) && showOrderBumps && isValidName(name) && !payment.busy;
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const seconds = String(secondsLeft % 60).padStart(2, "0");
 
@@ -126,22 +128,12 @@ function CheckoutPage() {
                 <p className="mt-1 text-sm text-[#817466]">Informe seus dados para continuar.</p>
               </div>
               <label className="block text-sm font-semibold text-[#554638]">
-                Nome completo
+                Nome
                 <input
                   autoComplete="name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Nome e sobrenome"
-                  className={inputClass + " mt-1.5 font-normal"}
-                />
-              </label>
-              <label className="block text-sm font-semibold text-[#554638]">
-                CPF
-                <input
-                  inputMode="numeric"
-                  value={cpf}
-                  onChange={(event) => setCpf(event.target.value)}
-                  placeholder="000.000.000-00"
+                  placeholder="Seu nome"
                   className={inputClass + " mt-1.5 font-normal"}
                 />
               </label>
