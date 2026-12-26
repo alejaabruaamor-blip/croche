@@ -55,6 +55,12 @@ function CheckoutPage() {
     isValidName(name) &&
     isValidCpf(cpf) &&
     !payment.busy;
+  const missing = [
+    !isValidName(name) && "nome",
+    !isValidCpf(cpf) && "CPF válido",
+    !isValidEmail(email) && "e-mail válido",
+    !isValidPhone(phone) && "telefone com DDD",
+  ].filter(Boolean);
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const seconds = String(secondsLeft % 60).padStart(2, "0");
 
@@ -284,6 +290,11 @@ function CheckoutPage() {
               {payment.busy && (
                 <p role="status" className="text-center text-sm font-semibold">
                   Processando pagamento...
+                </p>
+              )}
+              {payment.enabled && missing.length > 0 && (
+                <p role="status" className="text-sm font-semibold text-[#9f2937]">
+                  Para continuar, falta: {missing.join(", ")}.
                 </p>
               )}
               {paymentMethod === "card" && payment.cardEnabled ? (
