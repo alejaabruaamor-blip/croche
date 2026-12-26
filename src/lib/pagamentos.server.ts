@@ -14,6 +14,7 @@ import {
   type OrderView,
   type PlanId,
 } from "./catalog";
+import { accessUrl } from "./entrega.server";
 
 const API = "https://api.cakto.com.br/public_api";
 /**
@@ -114,7 +115,10 @@ export function mapStatus(status: string): OrderStatus {
 function view(config: Config, reference: Reference, status: OrderStatus, pixCode?: string) {
   const plan = reference.plan ?? "completo";
   const links = [
-    { title: PLANS[plan].title, url: process.env[CAKTO[plan].link] ?? "" },
+    {
+      title: PLANS[plan].title,
+      url: accessUrl(plan, reference.id) ?? process.env[CAKTO[plan].link] ?? "",
+    },
     ...ORDER_BUMPS.filter((bump) => reference.bumps.includes(bump.id)).map((bump) => ({
       title: bump.title,
       url: process.env[BUMP_LINKS[bump.id]] ?? "",

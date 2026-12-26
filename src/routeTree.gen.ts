@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OfertaRouteImport } from './routes/oferta'
+import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiPagamentosRouteImport } from './routes/api/pagamentos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const OfertaRoute = OfertaRouteImport.update({
   path: '/oferta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAcessoRoute = ApiAcessoRouteImport.update({
+  id: '/api/acesso',
+  path: '/api/acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPagamentosRoute = ApiPagamentosRouteImport.update({
   id: '/api/pagamentos',
   path: '/api/pagamentos',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,28 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/checkout' | '/oferta' | '/api/pagamentos'
+  fullPaths: '/' | '/checkout' | '/oferta' | '/api/acesso' | '/api/pagamentos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/checkout' | '/oferta' | '/api/pagamentos'
-  id: '__root__' | '/' | '/checkout' | '/oferta' | '/api/pagamentos'
+  to: '/' | '/checkout' | '/oferta' | '/api/acesso' | '/api/pagamentos'
+  id:
+    | '__root__'
+    | '/'
+    | '/checkout'
+    | '/oferta'
+    | '/api/acesso'
+    | '/api/pagamentos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CheckoutRoute: typeof CheckoutRoute
   OfertaRoute: typeof OfertaRoute
+  ApiAcessoRoute: typeof ApiAcessoRoute
   ApiPagamentosRoute: typeof ApiPagamentosRoute
 }
 
@@ -92,6 +108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OfertaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/acesso': {
+      id: '/api/acesso'
+      path: '/api/acesso'
+      fullPath: '/api/acesso'
+      preLoaderRoute: typeof ApiAcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pagamentos': {
       id: '/api/pagamentos'
       path: '/api/pagamentos'
@@ -106,6 +129,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CheckoutRoute: CheckoutRoute,
   OfertaRoute: OfertaRoute,
+  ApiAcessoRoute: ApiAcessoRoute,
   ApiPagamentosRoute: ApiPagamentosRoute,
 }
 export const routeTree = rootRouteImport
