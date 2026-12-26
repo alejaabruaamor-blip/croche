@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CreditCard, Diamond } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CardForm, OrderPanel, inputClass } from "@/components/checkout-payment";
@@ -246,37 +247,33 @@ function CheckoutPage() {
 
             <section className="space-y-4 rounded-2xl border border-[#eadfce] bg-white p-5 shadow-[0_8px_24px_rgba(72,51,35,0.06)]">
               <h2 className="font-extrabold text-[#493326]">Forma de pagamento</h2>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("pix")}
-                  aria-pressed={paymentMethod === "pix"}
-                  className={
-                    "rounded-xl border-2 px-3 py-3 font-bold transition " +
-                    (paymentMethod === "pix"
-                      ? "border-[#63866a] bg-[#f2f7f0] text-[#386447]"
-                      : "border-[#e5ddd2] text-[#65594d]")
-                  }
-                >
-                  Pix
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("card")}
-                  aria-pressed={paymentMethod === "card"}
-                  className={
-                    "rounded-xl border-2 px-3 py-3 font-bold transition " +
-                    (paymentMethod === "card"
-                      ? "border-[#63866a] bg-[#f2f7f0] text-[#386447]"
-                      : "border-[#e5ddd2] text-[#65594d]")
-                  }
-                >
-                  Cartão
-                </button>
-              </div>
-              <div className="flex items-center justify-between border-t border-[#eee5d9] pt-3">
-                <span className="font-semibold text-[#554638]">Total do pedido</span>
-                <span className="text-xl font-black text-[#386447]">{formatBRL(total)}</span>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["pix", "Pix", Diamond],
+                    ["card", "Cartão de crédito", CreditCard],
+                  ] as const
+                ).map(([method, title, Icon]) => (
+                  <button
+                    key={method}
+                    type="button"
+                    onClick={() => setPaymentMethod(method)}
+                    aria-pressed={paymentMethod === method}
+                    className={
+                      "flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-1 py-3 text-[13px] font-bold text-[#1f3350] transition " +
+                      (paymentMethod === method
+                        ? "border-[#3b9ee0] bg-[#f3f9fe] ring-1 ring-[#3b9ee0]"
+                        : "border-[#dfe3e8] bg-white")
+                    }
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      size={18}
+                      className={method === "pix" ? "fill-[#3cbfae] text-[#3cbfae]" : ""}
+                    />
+                    {title}
+                  </button>
+                ))}
               </div>
               {payment.error && (
                 <p role="alert" className="text-center text-sm font-semibold text-[#9f2937]">
@@ -288,7 +285,7 @@ function CheckoutPage() {
                   Processando pagamento...
                 </p>
               )}
-              {payment.enabled && missing.length > 0 && (
+              {paymentMethod === "pix" && payment.enabled && missing.length > 0 && (
                 <p role="status" className="text-sm font-semibold text-[#9f2937]">
                   Para continuar, falta: {missing.join(", ")}.
                 </p>
@@ -296,7 +293,12 @@ function CheckoutPage() {
               {paymentMethod === "card" && payment.cardEnabled ? (
                 <CardForm
                   disabled={!canPay}
-                  label={payment.busy ? "Processando..." : `Pagar ${formatBRL(total)} no cartão`}
+                  label={payment.busy ? "Processando..." : "Comprar agora"}
+                  notice={
+                    missing.length > 0
+                      ? `Preencha os dados de contato para liberar o cartão. Falta: ${missing.join(", ")}.`
+                      : undefined
+                  }
                   onPay={(card) => payment.pay(buyer, card)}
                 />
               ) : (
@@ -314,6 +316,26 @@ function CheckoutPage() {
                   Pagamento ainda em configuração. Nenhuma cobrança será realizada nesta versão.
                 </p>
               )}
+            </section>
+
+            <section className="mt-4 rounded-2xl border border-[#eadfce] bg-white p-5 shadow-[0_8px_24px_rgba(72,51,35,0.06)]">
+              <h2 className="font-extrabold text-[#1f3350]">Resumo</h2>
+              {[
+                { title: PLANS[plan].title, cents: PLANS[plan].cents },
+                ...ORDER_BUMPS.filter((bump) => selectedBumps.includes(bump.id)),
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="mt-3 flex items-start justify-between gap-3 text-sm text-[#65594d]"
+                >
+                  <span>{item.title}</span>
+                  <span className="shrink-0">{formatBRL(item.cents)}</span>
+                </div>
+              ))}
+              <div className="mt-3 flex items-center justify-between border-t border-[#eee5d9] pt-3 font-extrabold text-[#1f3350]">
+                <span>Total</span>
+                <span className="text-lg">{formatBRL(total)}</span>
+              </div>
             </section>
           </>
         )}

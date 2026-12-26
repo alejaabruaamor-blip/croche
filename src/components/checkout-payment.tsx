@@ -7,13 +7,18 @@ import { formatBRL, isValidCardNumber, type OrderView } from "@/lib/catalog";
 export const inputClass =
   "w-full rounded-xl border border-[#ded4c6] bg-[#fffdfa] px-3 py-3 text-base outline-none transition focus:border-[#8b704d] focus:ring-2 focus:ring-[#8b704d]/15";
 
+const cardInput =
+  "mt-1 w-full min-w-0 rounded-lg border border-[#dfe3e8] bg-[#fffdfa] px-3 py-3 text-base font-normal text-[#1f3350] outline-none placeholder:text-[#98a1ad] focus:border-[#3b9ee0] focus:ring-2 focus:ring-[#3b9ee0]/20";
+
 export function CardForm({
   disabled,
   label,
+  notice,
   onPay,
 }: {
   disabled: boolean;
   label: string;
+  notice?: string | undefined;
   onPay: (card: Card) => Promise<void>;
 }) {
   const [holderName, setHolderName] = useState("");
@@ -24,9 +29,10 @@ export function CardForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const [, expMonth, expYear] = /^(0[1-9]|1[0-2])\/?(\d{2})$/.exec(expiry.trim()) ?? [];
+    const [, expMonth, expYear] =
+      /^(0[1-9]|1[0-2])\/?(\d{2})$/.exec(expiry.replace(/\s/g, "")) ?? [];
     if (!isValidCardNumber(number)) return setError("Número do cartão inválido.");
-    if (!expMonth || !expYear) return setError("Validade no formato MM/AA.");
+    if (!expMonth || !expYear) return setError("Vencimento no formato MM/AA.");
     if (!/^\d{3,4}$/.test(cvv)) return setError("CVV inválido.");
     if (!holderName.trim()) return setError("Informe o nome impresso no cartão.");
     setError("");
@@ -40,47 +46,47 @@ export function CardForm({
   }
 
   const fields = [
-    ["Nome impresso no cartão", holderName, setHolderName, "cc-name", "text"],
-    ["Número do cartão", number, setNumber, "cc-number", "numeric"],
-    ["Validade (MM/AA)", expiry, setExpiry, "cc-exp", "numeric"],
-    ["CVV", cvv, setCvv, "cc-csc", "numeric"],
+    ["Número do cartão", number, setNumber, "cc-number", "numeric", "0000 0000 0000 0000"],
+    ["Vencimento", expiry, setExpiry, "cc-exp", "numeric", "MM / AA"],
+    ["Nome impresso no cartão", holderName, setHolderName, "cc-name", "text", "Nome e sobrenome"],
+    ["CVV", cvv, setCvv, "cc-csc", "numeric", "123"],
   ] as const;
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="rounded-xl border border-[#cfe0d3] bg-[#f2f8f3] px-3 py-2 text-center text-sm font-bold text-[#386447]">
-        🔒 Pagamento seguro, processado pela Cakto
-      </p>
-      {fields.map(([title, value, set, autoComplete, mode]) => (
-        <label key={autoComplete} className="block text-sm font-semibold text-[#554638]">
-          {title}
-          <input
-            autoComplete={autoComplete}
-            inputMode={mode}
-            value={value}
-            onChange={(event) => set(event.target.value)}
-            className={inputClass + " mt-1.5 font-normal"}
-          />
-        </label>
-      ))}
-      <p className="text-xs text-[#817466]">Pagamento no cartão à vista.</p>
-      {error && (
-        <p role="alert" className="text-sm font-semibold text-[#9f2937]">
-          {error}
+      <div className="grid grid-cols-[minmax(0,1fr)_108px] gap-x-2 gap-y-3 rounded-xl border border-[#e5e7eb] p-3">
+        {fields.map(([title, value, set, autoComplete, mode, placeholder]) => (
+          <label
+            key={autoComplete}
+            className="flex flex-col justify-end text-xs font-bold text-[#1f3350]"
+          >
+            {title}
+            <input
+              autoComplete={autoComplete}
+              inputMode={mode}
+              placeholder={placeholder}
+              value={value}
+              onChange={(event) => set(event.target.value)}
+              className={cardInput}
+            />
+          </label>
+        ))}
+      </div>
+      {(error || notice) && (
+        <p role="alert" className="text-center text-sm font-bold text-[#d62828]">
+          {error || notice}
         </p>
       )}
       <button
         type="submit"
         disabled={disabled}
-        className="w-full rounded-xl bg-[#386447] px-4 py-4 font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-75"
+        className="w-full rounded-lg bg-[#2f7d5b] px-4 py-4 text-lg font-extrabold text-white disabled:cursor-not-allowed disabled:bg-[#6aa893]"
       >
         {label}
       </button>
-      <ul className="space-y-1.5 text-xs text-[#705943]">
-        <li>🔐 Conexão criptografada (HTTPS)</li>
-        <li>💳 Número e CVV vão direto para a Cakto. O site não guarda os dados do cartão.</li>
-        <li>🛡️ Garantia de 7 dias</li>
-      </ul>
+      <p className="text-center text-xs text-[#705943]">
+        🔒 Pagamento à vista, processado pela Cakto. O site não guarda os dados do cartão.
+      </p>
     </form>
   );
 }
