@@ -8,6 +8,7 @@ import {
   NAME_KEY,
   PRODUCT,
   formatBRL,
+  isValidCpf,
   isValidEmail,
   isValidName,
   isValidPhone,
@@ -24,6 +25,7 @@ function CheckoutPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
+  const [cpf, setCpf] = useState("");
   const [selectedBumps, setSelectedBumps] = useState<BumpId[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const [secondsLeft, setSecondsLeft] = useState(15 * 60);
@@ -46,8 +48,13 @@ function CheckoutPage() {
   const payment = usePayment();
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
   const total = totalCents(selectedBumps);
-  const buyer = { name, email, phone, bumps: selectedBumps };
-  const canPay = Boolean(payment.enabled) && showOrderBumps && isValidName(name) && !payment.busy;
+  const buyer = { name, email, phone, cpf, bumps: selectedBumps };
+  const canPay =
+    Boolean(payment.enabled) &&
+    showOrderBumps &&
+    isValidName(name) &&
+    isValidCpf(cpf) &&
+    !payment.busy;
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const seconds = String(secondsLeft % 60).padStart(2, "0");
 
@@ -134,6 +141,16 @@ function CheckoutPage() {
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder="Seu nome"
+                  className={inputClass + " mt-1.5 font-normal"}
+                />
+              </label>
+              <label className="block text-sm font-semibold text-[#554638]">
+                CPF
+                <input
+                  inputMode="numeric"
+                  value={cpf}
+                  onChange={(event) => setCpf(event.target.value)}
+                  placeholder="000.000.000-00"
                   className={inputClass + " mt-1.5 font-normal"}
                 />
               </label>

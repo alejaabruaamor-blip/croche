@@ -26,6 +26,7 @@ const body = (extra: object = {}) => ({
   name: "Maria Souza",
   email: "Cliente@Example.com",
   phone: "(99) 99999-9999",
+  cpf: "529.982.247-25",
   fingerprint: "aparelho-123",
   bumps: [],
   method: "pix",
@@ -73,7 +74,7 @@ describe("pagamentos Cakto", () => {
     expect(sent[0]?.body).toMatchObject({
       paymentMethod: "pix",
       items: [{ offerId: "95ofbgo" }],
-      customer: { phone: "5599999999999" },
+      customer: { phone: "5599999999999", docNumber: "52998224725" },
     });
     expect(result).toMatchObject({ status: "pending", pixCode: "000201", totalCents: 2990 });
     expect(result.links).toBeUndefined();
