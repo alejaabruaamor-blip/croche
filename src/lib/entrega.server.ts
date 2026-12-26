@@ -54,7 +54,17 @@ export async function serveAccess(request: Request) {
   decipher.setAuthTag(raw.subarray(12, 28));
   const content = gunzipSync(Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]));
 
-  return new Response(content, {
+  // Em pedaços: a Vercel limita respostas que não são transmitidas por streaming a 4,5 MB.
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (let i = 0; i < content.length; i += 65536) {
+        controller.enqueue(content.subarray(i, i + 65536));
+      }
+      controller.close();
+    },
+  });
+
+  return new Response(body, {
     headers: {
       "Content-Type": file ? "application/pdf" : "text/html; charset=utf-8",
       ...(file ? { "Content-Disposition": `inline; filename="${file}"` } : {}),
