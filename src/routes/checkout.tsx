@@ -112,7 +112,13 @@ function CheckoutPage() {
                   </h2>
                   <p className="mt-1 text-sm text-[#817466]">Conteúdo digital • pagamento único</p>
                 </div>
-                <span className="rounded-xl bg-[#f7efe2] px-3 py-2 text-2xl">🧵</span>
+                <img
+                  src="/capa-produto.jpg"
+                  alt="Retrato em crochê emoldurado"
+                  width={80}
+                  height={80}
+                  className="h-20 w-20 shrink-0 rounded-xl object-cover"
+                />
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-[#eee5d9] pt-4">
                 <span className="text-sm text-[#75685b]">Valor do acesso</span>
