@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { BumpId, OrderView } from "@/lib/catalog";
+import type { BumpId, OrderView, PlanId } from "@/lib/catalog";
 
 export type Buyer = {
   name: string;
   email: string;
   phone: string;
   cpf: string;
+  plan: PlanId;
   bumps: BumpId[];
 };
 

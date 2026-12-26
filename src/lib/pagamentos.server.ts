@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import {
   ORDER_BUMPS,
-  PRODUCT,
+  PLANS,
   isValidCpf,
   isValidEmail,
   isValidName,
@@ -12,17 +12,25 @@ import {
   type BumpId,
   type OrderStatus,
   type OrderView,
+  type PlanId,
 } from "./catalog";
 
 const API = "https://api.cakto.com.br/public_api";
-const PRODUCT_ID = "189439cf-c4af-40e0-956e-2aa648c627ee";
-
 /**
  * A API da Cakto aceita UM item por cobrança. Cada combinação de adicionais precisa de uma
  * oferta própria no produto, com o preço somado. Chave: ids em ordem alfabética, com "+".
  */
-export const OFFERS: Record<string, string> = {
-  "": "6jpywkd",
+const CAKTO: Record<PlanId, { productId: string; link: string; offers: Record<string, string> }> = {
+  essencial: {
+    productId: "1723a70c-ec07-4154-aa0e-d406e679c094",
+    link: "LINK_ACESSO_ESSENCIAL",
+    offers: { "": "rjj2t7e" },
+  },
+  completo: {
+    productId: "189439cf-c4af-40e0-956e-2aa648c627ee",
+    link: "LINK_ACESSO_COMPLETO",
+    offers: { "": "6jpywkd" },
+  },
 };
 
 const BUMP_LINKS: Record<BumpId, string> = {
@@ -73,7 +81,7 @@ async function accessToken(config: Config) {
 }
 
 /** O pedido não é guardado aqui: a referência assinada diz o que foi comprado. */
-type Reference = { id: string; method: "pix" | "card"; bumps: BumpId[] };
+type Reference = { id: string; method: "pix" | "card"; plan?: PlanId; bumps: BumpId[] };
 
 const sign = (config: Config, payload: string) =>
   createHmac("sha256", config.clientSecret).update(payload).digest("base64url");
@@ -103,8 +111,9 @@ export function mapStatus(status: string): OrderStatus {
 }
 
 function view(config: Config, reference: Reference, status: OrderStatus, pixCode?: string) {
+  const plan = reference.plan ?? "completo";
   const links = [
-    { title: PRODUCT.title, url: process.env["LINK_ACESSO_COMPLETO"] ?? "" },
+    { title: PLANS[plan].title, url: process.env[CAKTO[plan].link] ?? "" },
     ...ORDER_BUMPS.filter((bump) => reference.bumps.includes(bump.id)).map((bump) => ({
       title: bump.title,
       url: process.env[BUMP_LINKS[bump.id]] ?? "",
@@ -115,7 +124,8 @@ function view(config: Config, reference: Reference, status: OrderStatus, pixCode
     ref: makeReference(config.clientSecret, reference),
     status,
     method: reference.method,
-    totalCents: totalCents(reference.bumps),
+    plan,
+    totalCents: totalCents(reference.bumps, plan),
     ...(pixCode && status === "pending" ? { pixCode } : {}),
     ...(status === "paid" ? { links } : {}),
   } satisfies OrderView;
@@ -131,6 +141,7 @@ const createSchema = z
     fingerprint: z.string().min(8).max(100),
     bumps: z.array(z.enum(["fe", "natal", "bebe", "papelaria"])).max(4),
     method: z.enum(["pix", "card"]),
+    plan: z.enum(["essencial", "completo"]).default("completo"),
     card: z
       .object({ token: z.string().min(4).max(300), antifraud: z.string().min(4).max(200) })
       .optional(),
@@ -159,7 +170,9 @@ export async function createPayment(request: Request) {
   const input = parsed.data;
 
   const bumps = [...new Set(input.bumps)].sort();
-  const offerId = OFFERS[bumps.join("+")];
+  const plan = CAKTO[input.plan];
+  if (!process.env[plan.link]) return json({ error: "Este plano ainda não está disponível." }, 503);
+  const offerId = plan.offers[bumps.join("+")];
   if (!offerId || bumps.some((id) => !process.env[BUMP_LINKS[id]])) {
     return json({ error: "Este adicional ainda não está disponível. Desmarque para pagar." }, 400);
   }
@@ -214,7 +227,12 @@ export async function createPayment(request: Request) {
       status: string;
       pix?: { qrCode?: string };
     };
-    const reference: Reference = { id: payment.id, method: input.method, bumps };
+    const reference: Reference = {
+      id: payment.id,
+      method: input.method,
+      plan: input.plan,
+      bumps,
+    };
     return json(view(config, reference, mapStatus(payment.status), payment.pix?.qrCode));
   } catch (error) {
     console.error(error);
@@ -242,8 +260,9 @@ export async function readPayment(request: Request) {
     };
     // Só libera se o produto e o valor na Cakto forem os do pedido.
     const matches =
-      order.product?.id === PRODUCT_ID &&
-      Math.round(Number(order.baseAmount) * 100) === totalCents(reference.bumps);
+      order.product?.id === CAKTO[reference.plan ?? "completo"].productId &&
+      Math.round(Number(order.baseAmount) * 100) ===
+        totalCents(reference.bumps, reference.plan ?? "completo");
     if (!matches) {
       console.error("Pedido não confere", reference.id);
       return json(view(config, reference, "pending"));

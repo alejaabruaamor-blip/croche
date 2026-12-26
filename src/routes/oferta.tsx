@@ -68,9 +68,14 @@ function Index() {
     }
     const handleClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
-      if (event.target.closest("[data-purchase]")) {
+      const button = event.target.closest("[data-purchase]");
+      if (button) {
         event.preventDefault();
-        window.location.assign("/checkout?lc=upgrade-completo");
+        window.location.assign(
+          button.getAttribute("data-purchase") === "essencial"
+            ? "/checkout?plano=essencial"
+            : "/checkout",
+        );
       }
       if (event.target.closest(".pl-capa") && video) {
         video.muted = false;

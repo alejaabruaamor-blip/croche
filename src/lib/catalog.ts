@@ -1,5 +1,18 @@
 // Preços em centavos. O servidor calcula o total só a partir desta tabela.
-export const PRODUCT = { title: "Acesso Completo — Retrato em Crochê", cents: 2990 } as const;
+export const PLANS = {
+  essencial: {
+    title: "Acesso Essencial — Retrato em Crochê",
+    cents: 1090,
+    summary: "Kit essencial para criar seus gráficos",
+  },
+  completo: {
+    title: "Acesso Completo — Retrato em Crochê",
+    cents: 2990,
+    summary: "Kit de gráficos personalizados para crochê",
+  },
+} as const;
+
+export type PlanId = keyof typeof PLANS;
 
 export const ORDER_BUMPS = [
   {
@@ -30,10 +43,10 @@ export const ORDER_BUMPS = [
 
 export type BumpId = (typeof ORDER_BUMPS)[number]["id"];
 
-export function totalCents(bumps: readonly string[]) {
+export function totalCents(bumps: readonly string[], plan: PlanId = "completo") {
   return ORDER_BUMPS.reduce<number>(
     (sum, bump) => (bumps.includes(bump.id) ? sum + bump.cents : sum),
-    PRODUCT.cents,
+    PLANS[plan].cents,
   );
 }
 
@@ -81,6 +94,7 @@ export type OrderView = {
   ref: string;
   status: OrderStatus;
   method: "pix" | "card";
+  plan: PlanId;
   totalCents: number;
   pixCode?: string;
   links?: { title: string; url: string }[];

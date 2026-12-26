@@ -6,7 +6,7 @@ import { usePayment } from "@/hooks/use-payment";
 import {
   ORDER_BUMPS,
   NAME_KEY,
-  PRODUCT,
+  PLANS,
   formatBRL,
   isValidCpf,
   isValidEmail,
@@ -14,14 +14,18 @@ import {
   isValidPhone,
   totalCents,
   type BumpId,
+  type PlanId,
 } from "@/lib/catalog";
 
 export const Route = createFileRoute("/checkout")({
+  validateSearch: (search: Record<string, unknown>): { plano?: PlanId } =>
+    search["plano"] === "essencial" ? { plano: "essencial" } : {},
   head: () => ({ meta: [{ title: "Finalizar pedido — Retrato em Crochê" }] }),
   component: CheckoutPage,
 });
 
 function CheckoutPage() {
+  const plan: PlanId = Route.useSearch().plano ?? "completo";
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -47,8 +51,8 @@ function CheckoutPage() {
 
   const payment = usePayment();
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
-  const total = totalCents(selectedBumps);
-  const buyer = { name, email, phone, cpf, bumps: selectedBumps };
+  const total = totalCents(selectedBumps, plan);
+  const buyer = { name, email, phone, cpf, plan, bumps: selectedBumps };
   const canPay =
     Boolean(payment.enabled) &&
     showOrderBumps &&
@@ -102,12 +106,12 @@ function CheckoutPage() {
               Finalize sua compra e prepare-se para criar peças cheias de carinho e personalidade.
             </p>
             <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#c8a875] bg-white/70 px-4 py-2 text-xs font-semibold text-[#67472e]">
-              <span>✦</span> Kit de gráficos personalizados para crochê <span>✦</span>
+              <span>✦</span> {PLANS[plan].summary} <span>✦</span>
             </div>
           </div>
         </header>
 
-        {payment.order ? (
+        {payment.order && (payment.order.plan ?? "completo") === plan ? (
           <OrderPanel order={payment.order} onRestart={payment.reset} />
         ) : (
           <>
@@ -118,7 +122,7 @@ function CheckoutPage() {
                     SEU PEDIDO
                   </p>
                   <h2 className="mt-1 text-lg font-extrabold text-[#493326]">
-                    Acesso Completo — Retrato em Crochê
+                    {PLANS[plan].title}
                   </h2>
                   <p className="mt-1 text-sm text-[#817466]">Conteúdo digital • pagamento único</p>
                 </div>
@@ -127,7 +131,7 @@ function CheckoutPage() {
               <div className="mt-4 flex items-end justify-between border-t border-[#eee5d9] pt-4">
                 <span className="text-sm text-[#75685b]">Valor do acesso</span>
                 <span className="text-2xl font-black text-[#386447]">
-                  {formatBRL(PRODUCT.cents)}
+                  {formatBRL(PLANS[plan].cents)}
                 </span>
               </div>
             </section>

@@ -97,6 +97,23 @@ describe("pagamentos Cakto", () => {
     expect((await status(forged)).status).toBe(404);
   });
 
+  it("cobra o Essencial na oferta dele e entrega o link dele", async () => {
+    vi.stubEnv("LINK_ACESSO_ESSENCIAL", "https://entrega.test/essencial");
+    order = {
+      status: "waiting_payment",
+      baseAmount: "10.90",
+      product: { id: "1723a70c-ec07-4154-aa0e-d406e679c094" },
+    };
+    const result = await (await post(body({ plan: "essencial" }))).json();
+    expect(sent[0]?.body).toMatchObject({ items: [{ offerId: "rjj2t7e" }] });
+    expect(result).toMatchObject({ plan: "essencial", totalCents: 1090 });
+    order.status = "paid";
+    const paid = await (await status(result.ref)).json();
+    expect(paid.links).toEqual([
+      expect.objectContaining({ url: "https://entrega.test/essencial" }),
+    ]);
+  });
+
   it("recusa adicional sem oferta e nome vazio", async () => {
     expect((await post(body({ bumps: ["fe"] }))).status).toBe(400);
     expect((await post(body({ name: " " }))).status).toBe(400);
