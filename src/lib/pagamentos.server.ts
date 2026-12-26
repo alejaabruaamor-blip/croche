@@ -121,7 +121,7 @@ function view(config: Config, reference: Reference, status: OrderStatus, pixCode
     },
     ...ORDER_BUMPS.filter((bump) => reference.bumps.includes(bump.id)).map((bump) => ({
       title: bump.title,
-      url: process.env[BUMP_LINKS[bump.id]] ?? "",
+      url: accessUrl(bump.id, reference.id) ?? process.env[BUMP_LINKS[bump.id]] ?? "",
     })),
   ];
   return {

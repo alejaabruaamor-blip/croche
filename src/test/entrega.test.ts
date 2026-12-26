@@ -20,4 +20,12 @@ describe("entrega", () => {
     expect((await ask(url + "x")).status).toBe(403);
     expect((await ask("/api/acesso")).status).toBe(403);
   });
+
+  it.each(["essencial", "completo", "fe", "natal", "bebe", "papelaria"] as const)(
+    "gera link para %s",
+    (item) => {
+      process.env["ENTREGA_KEY"] = "ab".repeat(32);
+      expect(accessUrl(item, "pedido-1")).toContain(`t=${item}.pedido-1.`);
+    },
+  );
 });
