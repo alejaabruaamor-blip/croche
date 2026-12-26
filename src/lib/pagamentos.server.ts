@@ -17,19 +17,20 @@ import {
 
 const API = "https://api.cakto.com.br/public_api";
 /**
- * A API da Cakto aceita UM item por cobrança. Cada combinação de adicionais precisa de uma
- * oferta própria no produto, com o preço somado. Chave: ids em ordem alfabética, com "+".
+ * A API da Cakto aceita UM item por cobrança, então cada total tem uma oferta própria.
+ * Os adicionais custam o mesmo: a posição na lista é a quantidade marcada (0 a 4).
+ * Se o preço de um adicional mudar, mude também as ofertas na Cakto.
  */
-const CAKTO: Record<PlanId, { productId: string; link: string; offers: Record<string, string> }> = {
+const CAKTO: Record<PlanId, { productId: string; link: string; offers: readonly string[] }> = {
   essencial: {
     productId: "1723a70c-ec07-4154-aa0e-d406e679c094",
     link: "LINK_ACESSO_ESSENCIAL",
-    offers: { "": "rjj2t7e" },
+    offers: ["rjj2t7e", "hues878", "3ajvsak", "d4okb9r", "ievpqv6"],
   },
   completo: {
     productId: "189439cf-c4af-40e0-956e-2aa648c627ee",
     link: "LINK_ACESSO_COMPLETO",
-    offers: { "": "6jpywkd" },
+    offers: ["6jpywkd", "zjhh5wa", "tv2dyyg", "st66935", "8vmb5in"],
   },
 };
 
@@ -172,7 +173,7 @@ export async function createPayment(request: Request) {
   const bumps = [...new Set(input.bumps)].sort();
   const plan = CAKTO[input.plan];
   if (!process.env[plan.link]) return json({ error: "Este plano ainda não está disponível." }, 503);
-  const offerId = plan.offers[bumps.join("+")];
+  const offerId = plan.offers[bumps.length];
   if (!offerId || bumps.some((id) => !process.env[BUMP_LINKS[id]])) {
     return json({ error: "Este adicional ainda não está disponível. Desmarque para pagar." }, 400);
   }

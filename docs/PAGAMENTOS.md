@@ -11,8 +11,8 @@ Sem as variáveis de `.env.example`, o checkout mostra "Pagamento ainda em confi
 Não precisa de banco de dados nem de webhook: o status é consultado na Cakto.
 
 ## Limites conhecidos
-- A API cobra um item por vez. Os adicionais só funcionam depois de criar uma oferta por
-  combinação no produto Completo e cadastrá-las em `OFFERS` (`src/lib/pagamentos.server.ts`).
+- A API cobra um item por vez: há uma oferta por plano e quantidade de adicionais, em
+  `CAKTO` (`src/lib/pagamentos.server.ts`). A Cakto não mostra quais adicionais foram marcados.
 - Cartão somente à vista e sem 3DS (o risco de chargeback por fraude fica com o vendedor).
 - Os links aparecem na tela. O e-mail da Cakto só leva o acesso se o produto tiver a entrega
   configurada no painel.

@@ -19,25 +19,25 @@ export const ORDER_BUMPS = [
     id: "fe",
     title: "Pack Fé — 60 Gráficos de Devoção",
     description: "Nossa Senhora Aparecida, Sagrado Coração de Jesus, terços e muito mais.",
-    cents: 490,
+    cents: 999,
   },
   {
     id: "natal",
     title: "Pack Natal — 60 Gráficos Natalinos",
     description: "Papai Noel, Jesus, renas, guirlandas e presépios.",
-    cents: 490,
+    cents: 999,
   },
   {
     id: "bebe",
     title: "Pack Bebê — 60 Gráficos para Maternidade",
     description: "Ursinhos, coelhinhos, arco-íris e desenhos delicados.",
-    cents: 490,
+    cents: 999,
   },
   {
     id: "papelaria",
     title: "Kit Papelaria para Crochê — Etiquetas e Cartões",
     description: "Etiquetas e cartões para entregar suas peças com ainda mais capricho.",
-    cents: 390,
+    cents: 999,
   },
 ] as const;
 

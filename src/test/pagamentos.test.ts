@@ -114,8 +114,19 @@ describe("pagamentos Cakto", () => {
     ]);
   });
 
-  it("recusa adicional sem oferta e nome vazio", async () => {
-    expect((await post(body({ bumps: ["fe"] }))).status).toBe(400);
+  it("cobra a oferta pela quantidade de adicionais e entrega os links", async () => {
+    vi.stubEnv("LINK_PACK_FE", "https://entrega.test/fe");
+    vi.stubEnv("LINK_PACK_BEBE", "https://entrega.test/bebe");
+    order.baseAmount = "49.88";
+    const result = await (await post(body({ bumps: ["fe", "bebe", "fe"] }))).json();
+    expect(sent[0]?.body).toMatchObject({ items: [{ offerId: "tv2dyyg" }] });
+    expect(result.totalCents).toBe(4988);
+    order.status = "paid";
+    expect((await (await status(result.ref)).json()).links).toHaveLength(3);
+  });
+
+  it("recusa adicional sem entrega e nome vazio", async () => {
+    expect((await post(body({ bumps: ["natal"] }))).status).toBe(400);
     expect((await post(body({ name: " " }))).status).toBe(400);
     expect(sent).toHaveLength(0);
   });
