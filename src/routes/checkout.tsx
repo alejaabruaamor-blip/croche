@@ -341,63 +341,75 @@ function CheckoutPage() {
             <section className="mt-5 space-y-3">
               <div className="px-1">
                 <p className="text-[11px] font-bold tracking-[.15em] text-[#9a8065]">
-                  GALERIA DE INSPIRAÇÕES
+                  AVALIAÇÕES — EXEMPLOS ILUSTRATIVOS
                 </p>
                 <h2 className="mt-1 text-lg font-extrabold text-[#493326]">
-                  Veja quantas ideias podem nascer de uma foto
+                  Inspire-se com cada criação
                 </h2>
-                <p className="text-sm text-[#817466]">
-                  Cada imagem é uma inspiração para criar uma peça única, cheia de carinho.
+                <p className="text-xs text-[#817466]">
+                  Modelos de feedback para ilustrar a experiência.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 {[
                   {
                     image: "inspiracao-01.webp",
-                    text: "Uma lembrança especial pode ganhar vida em cada ponto do crochê.",
+                    text: "Consegui transformar uma foto especial em uma ideia linda para o crochê!",
+                    stars: 5,
                   },
                   {
                     image: "inspiracao-02.webp",
-                    text: "O resultado fica ainda mais bonito quando a peça carrega uma história.",
+                    text: "Adorei ver como a peça pode carregar uma lembrança tão querida.",
+                    stars: 4,
                   },
                   {
                     image: "inspiracao-03.webp",
-                    text: "Dá vontade de escolher outra foto e começar um novo projeto!",
+                    text: "Já fiquei com vontade de escolher outra foto para meu próximo projeto.",
+                    stars: 5,
                   },
                   {
                     image: "inspiracao-04.webp",
-                    text: "Uma ideia personalizada para transformar carinho em arte feita à mão.",
+                    text: "Uma inspiração delicada para criar algo feito à mão.",
+                    stars: 4,
                   },
                   {
                     image: "inspiracao-05.webp",
-                    text: "As cores e os detalhes ajudam a deixar cada criação com a sua identidade.",
+                    text: "As cores deixam cada ideia com um toque especial.",
+                    stars: 5,
                   },
                   {
                     image: "inspiracao-06.webp",
-                    text: "É uma forma criativa de eternizar pessoas e momentos importantes.",
+                    text: "Uma forma criativa de guardar momentos importantes.",
+                    stars: 4,
                   },
                   {
                     image: "inspiracao-07.webp",
-                    text: "Imagine presentear alguém com uma peça feita a partir de uma foto especial.",
+                    text: "Achei a proposta muito bonita para presentear alguém.",
+                    stars: 5,
                   },
                 ].map((item, index) => (
                   <article
                     key={item.image}
-                    className="overflow-hidden rounded-2xl border border-[#eadfce] bg-white shadow-[0_6px_18px_rgba(72,51,35,0.06)]"
+                    className="flex items-start gap-2 rounded-xl border border-[#eadfce] bg-white p-2.5 shadow-[0_4px_12px_rgba(72,51,35,0.045)]"
                   >
                     <img
                       src={`/images/inspiracoes/${item.image}`}
-                      alt={`Inspiração de crochê personalizada ${index + 1}`}
+                      alt={`Inspiração de crochê ${index + 1}`}
                       loading="lazy"
                       decoding="async"
-                      className="aspect-square w-full object-cover"
+                      className="h-14 w-14 shrink-0 rounded-lg object-cover"
                     />
-                    <div className="p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#9a8065]">
-                        Inspiração {String(index + 1).padStart(2, "0")}
-                      </p>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#65594d]">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-0.5 text-[13px] leading-none text-[#e0a52f]" aria-label={`${item.stars} de 5 estrelas`}>
+                        {Array.from({ length: 5 }, (_, star) => (
+                          <span key={star}>{star < item.stars ? "★" : "☆"}</span>
+                        ))}
+                      </div>
+                      <p className="mt-1.5 text-[11px] leading-snug text-[#65594d]">
                         “{item.text}”
+                      </p>
+                      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.08em] text-[#9a8065]">
+                        Exemplo de feedback
                       </p>
                     </div>
                   </article>
