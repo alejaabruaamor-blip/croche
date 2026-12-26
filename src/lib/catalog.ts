@@ -3,12 +3,10 @@ export const PLANS = {
   essencial: {
     title: "Acesso Essencial — Retrato em Crochê",
     cents: 1090,
-    summary: "Kit essencial para criar seus gráficos",
   },
   completo: {
     title: "Acesso Completo — Retrato em Crochê",
     cents: 2990,
-    summary: "Kit de gráficos personalizados para crochê",
   },
 } as const;
 

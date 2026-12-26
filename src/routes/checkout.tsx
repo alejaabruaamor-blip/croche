@@ -89,27 +89,13 @@ function CheckoutPage() {
           </p>
         </div>
 
-        <header className="relative mb-5 overflow-hidden rounded-2xl border border-[#d9c29f] bg-[linear-gradient(145deg,#fffdf8_0%,#f8ead5_52%,#ead1ad_100%)] px-6 py-7 text-center shadow-[0_16px_38px_rgba(82,57,35,0.13)]">
-          <div className="absolute -right-7 -top-8 h-32 w-32 rounded-full border-[14px] border-[#d6b77f]/25" />
-          <div className="absolute -bottom-12 -left-8 h-36 w-36 rounded-full border-[14px] border-[#a77a4c]/10" />
-          <div className="relative">
-            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#d6bd91] bg-white/75 text-4xl shadow-sm">
-              🧶
-            </div>
-            <p className="text-[11px] font-extrabold tracking-[.22em] text-[#8b633b]">
-              RETRATO EM CROCHÊ
-            </p>
-            <h1 className="mt-2 text-[27px] font-black leading-[1.12] tracking-tight text-[#493326] sm:text-4xl">
-              SEU PEDIDO ESTÁ QUASE PRONTO
-            </h1>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#705943]">
-              Finalize sua compra e prepare-se para criar peças cheias de carinho e personalidade.
-            </p>
-            <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#c8a875] bg-white/70 px-4 py-2 text-xs font-semibold text-[#67472e]">
-              <span>✦</span> {PLANS[plan].summary} <span>✦</span>
-            </div>
-          </div>
-        </header>
+        <img
+          src="/banner-checkout.webp"
+          alt="Aprenda hoje como transformar foto em desenho de crochê. Pagamento seguro."
+          width={1400}
+          height={467}
+          className="mb-5 h-auto w-full rounded-2xl shadow-[0_16px_38px_rgba(82,57,35,0.13)]"
+        />
 
         {payment.order && (payment.order.plan ?? "completo") === plan ? (
           <OrderPanel order={payment.order} onRestart={payment.reset} />
