@@ -25,7 +25,7 @@ const STATUS: Record<AdminOrder["status"], string> = {
   cancelled: "Cancelado",
   refunded: "Reembolsado",
 };
-const box = "rounded-2xl border border-[#eadfce] bg-white p-4 shadow-sm";
+const box = "rounded-2xl border border-[#3a322b] bg-[#231e1a] p-4";
 
 const sum = (orders: AdminOrder[]) => orders.reduce((total, order) => total + order.cents, 0);
 
@@ -42,9 +42,9 @@ function Table({ title, rows }: { title: string; rows: [string, AdminOrder[]][] 
   return (
     <section className={box}>
       <h2 className="mb-2 font-extrabold">{title}</h2>
-      {rows.length === 0 && <p className="text-sm text-[#817466]">Sem vendas no período.</p>}
+      {rows.length === 0 && <p className="text-sm text-[#b3a596]">Sem vendas no período.</p>}
       {rows.map(([name, list]) => (
-        <div key={name} className="flex justify-between gap-3 border-t border-[#eee5d9] py-2">
+        <div key={name} className="flex justify-between gap-3 border-t border-[#3a322b] py-2">
           <span className="min-w-0 break-words text-sm">{name}</span>
           <span className="shrink-0 text-sm font-bold">
             {list.length} · {formatBRL(sum(list))}
@@ -118,7 +118,7 @@ function AdminPage() {
   ] as const;
 
   return (
-    <main className="min-h-screen bg-[#f7f1e8] px-4 py-6 text-[#382b21]">
+    <main className="min-h-screen bg-[#14110f] px-4 py-6 text-[#f3ebdf] [color-scheme:dark]">
       <div className="mx-auto max-w-3xl space-y-4">
         <h1 className="text-2xl font-black">Painel de vendas</h1>
         {!password ? (
@@ -129,13 +129,13 @@ function AdminPage() {
                 type="password"
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#ded4c6] px-3 py-3 text-base"
+                className="mt-1.5 w-full rounded-xl border border-[#4a4038] bg-[#14110f] px-3 py-3 text-base"
               />
             </label>
             <button className="w-full rounded-xl bg-[#386447] py-3 font-extrabold text-white">
               Entrar
             </button>
-            {error && <p className="text-sm text-[#a91f2b]">{error}</p>}
+            {error && <p className="text-sm text-[#ff8a8f]">{error}</p>}
           </form>
         ) : (
           <>
@@ -146,7 +146,7 @@ function AdminPage() {
                   type="button"
                   aria-pressed={days === value}
                   onClick={() => setDays(value)}
-                  className={`rounded-full border px-4 py-2 text-sm font-bold ${days === value ? "border-[#8f3522] bg-[#8f3522] text-white" : "border-[#ded4c6] bg-white"}`}
+                  className={`rounded-full border px-4 py-2 text-sm font-bold ${days === value ? "border-[#b4472f] bg-[#b4472f] text-white" : "border-[#4a4038] bg-[#231e1a]"}`}
                 >
                   {label}
                 </button>
@@ -154,28 +154,28 @@ function AdminPage() {
               <button
                 type="button"
                 onClick={() => void load()}
-                className="ml-auto rounded-full border border-[#386447] px-4 py-2 text-sm font-bold text-[#386447]"
+                className="ml-auto rounded-full border border-[#7fc495] px-4 py-2 text-sm font-bold text-[#7fc495]"
               >
                 {loading ? "Carregando…" : "Atualizar"}
               </button>
             </div>
-            {error && <p className="text-sm text-[#a91f2b]">{error}</p>}
+            {error && <p className="text-sm text-[#ff8a8f]">{error}</p>}
             {data && (
               <>
                 {!data.pixel && (
-                  <p className="rounded-xl bg-[#fff1cc] p-3 text-sm">
+                  <p className="rounded-xl bg-[#3d3113] text-[#ffe2a0] p-3 text-sm">
                     Meta Pixel ainda não configurado: os anúncios não estão recebendo os eventos.
                   </p>
                 )}
                 {data.truncated && (
-                  <p className="rounded-xl bg-[#fff1cc] p-3 text-sm">
+                  <p className="rounded-xl bg-[#3d3113] text-[#ffe2a0] p-3 text-sm">
                     Há pedidos demais neste período: os totais mostram só os mais recentes.
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {cards.map(([label, value]) => (
                     <div key={label} className={box}>
-                      <p className="text-xs text-[#817466]">{label}</p>
+                      <p className="text-xs text-[#b3a596]">{label}</p>
                       <p className="text-xl font-black">{value}</p>
                     </div>
                   ))}
@@ -192,14 +192,14 @@ function AdminPage() {
                 <section className={box}>
                   <h2 className="mb-2 font-extrabold">Pedidos ({orders.length})</h2>
                   {orders.slice(0, 100).map((order) => (
-                    <div key={order.id} className="border-t border-[#eee5d9] py-3 text-sm">
+                    <div key={order.id} className="border-t border-[#3a322b] py-3 text-sm">
                       <div className="flex justify-between gap-3 font-bold">
                         <span className="min-w-0 break-words">{order.name || "Sem nome"}</span>
-                        <span className={order.status === "paid" ? "text-[#2c6b40]" : ""}>
+                        <span className={order.status === "paid" ? "text-[#7fc495]" : ""}>
                           {STATUS[order.status]} · {formatBRL(order.cents)}
                         </span>
                       </div>
-                      <p className="break-words text-xs text-[#817466]">
+                      <p className="break-words text-xs text-[#b3a596]">
                         {new Date(order.createdAt).toLocaleString("pt-BR", {
                           timeZone: "America/Sao_Paulo",
                         })}{" "}
@@ -212,7 +212,7 @@ function AdminPage() {
                           <>
                             {" · "}
                             <a
-                              className="font-bold text-[#386447] underline"
+                              className="font-bold text-[#7fc495] underline"
                               href={`https://wa.me/${order.phone.replace(/\D/g, "")}`}
                               target="_blank"
                               rel="noreferrer"
