@@ -12,7 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { captureUtm, startPixel } from "../lib/tracking";
+import { captureUtm, startPixel, startPresence } from "../lib/tracking";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -140,6 +140,7 @@ function RootComponent() {
       .then((response) => response.json() as Promise<{ pixelId?: string | null }>)
       .then((config) => config.pixelId && startPixel(config.pixelId))
       .catch(() => undefined);
+    return startPresence(path);
   }, [path]);
 
   return (

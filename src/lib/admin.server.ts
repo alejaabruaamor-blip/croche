@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { ORDER_BUMPS, PLANS, type PlanId } from "./catalog";
 import { CAKTO, accessToken, mapStatus, readConfig, API } from "./pagamentos.server";
 
-const json = (body: unknown, status = 200) =>
+export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -61,7 +61,8 @@ export function since(days: number, now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(day);
 }
 
-export async function readAdmin(request: Request) {
+/** Devolve a resposta de recusa, ou nada quando a senha confere. */
+export function checkPassword(request: Request) {
   const password = process.env["ADMIN_SENHA"] ?? "";
   if (password.length < 10) return json({ error: "Painel ainda não configurado." }, 503);
 
@@ -77,6 +78,12 @@ export async function readAdmin(request: Request) {
     failures.set(ip, current);
     return json({ error: "Senha incorreta." }, 401);
   }
+  return null;
+}
+
+export async function readAdmin(request: Request) {
+  const denied = checkPassword(request);
+  if (denied) return denied;
 
   const config = readConfig();
   if (!config) return json({ error: "Pagamento ainda em configuração." }, 503);

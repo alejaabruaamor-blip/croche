@@ -97,3 +97,34 @@ export function track(event: string, data: Record<string, unknown> = {}, once?: 
   if (started) send();
   else waiting.push(send);
 }
+
+const VISITOR_KEY = "visitante-croche";
+
+/** Avisa o painel que esta pessoa está no site. Devolve a função que para os avisos. */
+export function startPresence(path: string) {
+  const page = path === "/" ? "pressel" : path.slice(1).replace(/\/.*$/, "");
+  let id = "";
+  try {
+    id = localStorage.getItem(VISITOR_KEY) ?? "";
+    if (!id) localStorage.setItem(VISITOR_KEY, (id = crypto.randomUUID()));
+  } catch {
+    id = crypto.randomUUID();
+  }
+  const send = () => {
+    // Aba escondida não conta como pessoa no site.
+    if (document.visibilityState !== "visible") return;
+    void fetch("/api/online", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, page }),
+      keepalive: true,
+    }).catch(() => undefined);
+  };
+  send();
+  const timer = setInterval(send, 45_000);
+  document.addEventListener("visibilitychange", send);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", send);
+  };
+}

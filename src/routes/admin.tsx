@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import type { AdminData, AdminOrder } from "@/lib/admin.server";
+import type { Online, Page } from "@/lib/online.server";
 import { PLANS, formatBRL } from "@/lib/catalog";
 
 export const Route = createFileRoute("/admin")({
@@ -26,6 +27,55 @@ const STATUS: Record<AdminOrder["status"], string> = {
   refunded: "Reembolsado",
 };
 const box = "rounded-2xl border border-[#3a322b] bg-[#231e1a] p-4";
+
+const PAGE_NAMES: [Page, string][] = [
+  ["pressel", "Início e quiz"],
+  ["oferta", "Oferta"],
+  ["checkout", "Checkout"],
+  ["upsell", "Upsell"],
+];
+
+/** Atualiza sozinho a cada 15 segundos enquanto o painel está aberto. */
+function Live({ password }: { password: string }) {
+  const [online, setOnline] = useState<Online>();
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetch("/api/online", { headers: { "x-admin-senha": encodeURIComponent(password) } })
+        .then(async (response) => {
+          const body = response.ok ? ((await response.json()) as Online) : undefined;
+          if (alive) setOnline(body);
+        })
+        .catch(() => alive && setOnline(undefined));
+    };
+    load();
+    const timer = setInterval(load, 15_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [password]);
+
+  return (
+    <section className={box}>
+      <p className="flex items-center gap-2 text-sm font-bold">
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#7fc495]" />
+        No site agora
+      </p>
+      <p className="text-4xl font-black">{online ? online.total : "—"}</p>
+      <div className="mt-2 grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
+        {PAGE_NAMES.map(([page, name]) => (
+          <p key={page} className="flex justify-between gap-2">
+            <span className="text-[#b3a596]">{name}</span>
+            <b>{online ? online.pages[page] : "—"}</b>
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const sum = (orders: AdminOrder[]) => orders.reduce((total, order) => total + order.cents, 0);
 
@@ -139,6 +189,7 @@ function AdminPage() {
           </form>
         ) : (
           <>
+            <Live password={password} />
             <div className="flex flex-wrap gap-2">
               {PERIODS.map(([value, label]) => (
                 <button
