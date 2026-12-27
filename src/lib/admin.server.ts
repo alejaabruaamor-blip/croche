@@ -53,7 +53,15 @@ export type AdminOrder = {
   campaign: string;
 };
 
-export type AdminData = { orders: AdminOrder[]; truncated: boolean; pixel: boolean };
+export type AdminData = {
+  /** Inclui o período anterior, para o painel comparar. */
+  orders: AdminOrder[];
+  /** Primeiro dia do período escolhido e dia de hoje (AAAA-MM-DD, Brasília). */
+  from: string;
+  today: string;
+  truncated: boolean;
+  pixel: boolean;
+};
 
 /** Data (AAAA-MM-DD) no horário de Brasília, `days - 1` dias atrás. */
 export function since(days: number, now = new Date()) {
@@ -88,7 +96,9 @@ export async function readAdmin(request: Request) {
   const config = readConfig();
   if (!config) return json({ error: "Pagamento ainda em configuração." }, 503);
   const days = Number(new URL(request.url).searchParams.get("dias"));
-  const from = since([1, 7, 30, 90].includes(days) ? days : 7);
+  const period = [1, 7, 30, 90].includes(days) ? days : 7;
+  // Busca o período anterior também (e ao menos 7 dias, para o gráfico).
+  const start = since(Math.max(period * 2, 7));
 
   try {
     const authorization = `Bearer ${await accessToken(config)}`;
@@ -99,7 +109,7 @@ export async function readAdmin(request: Request) {
       for (let page = 1; page <= 10; page += 1) {
         const query = new URLSearchParams({
           product: CAKTO[plan].productId,
-          createdAt__gte: `${from}T00:00:00-03:00`,
+          createdAt__gte: `${start}T00:00:00-03:00`,
           ordering: "-createdAt",
           limit: "100",
           page: String(page),
@@ -137,6 +147,8 @@ export async function readAdmin(request: Request) {
     orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return json({
       orders,
+      from: since(period),
+      today: since(1),
       truncated,
       pixel: Boolean(process.env["META_PIXEL_ID"]),
     } satisfies AdminData);
