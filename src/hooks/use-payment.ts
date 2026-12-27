@@ -63,6 +63,9 @@ function loadSdk(clientId: string) {
 const ORDER_KEY = "pedido-croche";
 const DEVICE_KEY = "aparelho-croche";
 
+/** O upsell tem chave própria para não apagar os links da compra principal. */
+const orderKey = (plan: PlanId) => (plan === "colecao" ? "pedido-colecao" : ORDER_KEY);
+
 function stored(key: string) {
   try {
     return localStorage.getItem(key);
@@ -86,9 +89,9 @@ function fingerprint() {
   return saved;
 }
 
-function savedOrder(): OrderView | null {
+function savedOrder(plan: PlanId): OrderView | null {
   try {
-    return JSON.parse(stored(ORDER_KEY) ?? "null") as OrderView | null;
+    return JSON.parse(stored(orderKey(plan)) ?? "null") as OrderView | null;
   } catch {
     return null;
   }
@@ -101,7 +104,7 @@ async function request<T>(url: string, init?: RequestInit) {
   return body;
 }
 
-export function usePayment() {
+export function usePayment(plan: PlanId) {
   const [config, setConfig] = useState<{ enabled: boolean; sdkClientId: string | null }>();
   const [order, setOrder] = useState<OrderView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,15 +112,18 @@ export function usePayment() {
   // Mantido entre repetições da MESMA tentativa, para não cobrar duas vezes.
   const attempt = useRef<{ key: string; id: string } | null>(null);
 
-  const show = useCallback((next: OrderView) => {
-    setOrder((previous) => {
-      // A consulta não devolve o código Pix: mantém o que veio na criação.
-      const pixCode = next.pixCode ?? (previous?.id === next.id ? previous.pixCode : undefined);
-      const merged = { ...next, ...(next.status === "pending" && pixCode ? { pixCode } : {}) };
-      store(ORDER_KEY, JSON.stringify(merged));
-      return merged;
-    });
-  }, []);
+  const show = useCallback(
+    (next: OrderView) => {
+      setOrder((previous) => {
+        // A consulta não devolve o código Pix: mantém o que veio na criação.
+        const pixCode = next.pixCode ?? (previous?.id === next.id ? previous.pixCode : undefined);
+        const merged = { ...next, ...(next.status === "pending" && pixCode ? { pixCode } : {}) };
+        store(orderKey(plan), JSON.stringify(merged));
+        return merged;
+      });
+    },
+    [plan],
+  );
 
   const refresh = useCallback(
     (ref: string) =>
@@ -136,12 +142,12 @@ export function usePayment() {
         }
       })
       .catch(() => setConfig({ enabled: false, sdkClientId: null }));
-    const saved = savedOrder();
+    const saved = savedOrder(plan);
     if (saved) {
       setOrder(saved);
       void refresh(saved.ref);
     }
-  }, [refresh]);
+  }, [plan, refresh]);
 
   const pendingRef = order?.status === "pending" ? order.ref : null;
   useEffect(() => {
@@ -192,10 +198,10 @@ export function usePayment() {
 
   const reset = useCallback(() => {
     attempt.current = null;
-    store(ORDER_KEY, null);
+    store(orderKey(plan), null);
     setOrder(null);
     setError("");
-  }, []);
+  }, [plan]);
 
   return {
     enabled: config?.enabled,

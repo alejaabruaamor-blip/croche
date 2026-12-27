@@ -33,6 +33,11 @@ const CAKTO: Record<PlanId, { productId: string; link: string; offers: readonly 
     link: "LINK_ACESSO_COMPLETO",
     offers: ["6jpywkd", "zjhh5wa", "tv2dyyg", "st66935", "8vmb5in"],
   },
+  colecao: {
+    productId: "0e38a8f9-f94c-4659-b774-ca1f447a0398",
+    link: "LINK_COLECAO",
+    offers: ["37nro9o"],
+  },
 };
 
 const BUMP_LINKS: Record<BumpId, string> = {
@@ -146,7 +151,7 @@ const createSchema = z
     fingerprint: z.string().min(8).max(100),
     bumps: z.array(z.enum(["fe", "natal", "bebe", "papelaria"])).max(4),
     method: z.enum(["pix", "card"]),
-    plan: z.enum(["essencial", "completo"]).default("completo"),
+    plan: z.enum(["essencial", "completo", "colecao"]).default("completo"),
     card: z
       .object({ token: z.string().min(4).max(300), antifraud: z.string().min(4).max(200) })
       .optional(),
@@ -176,7 +181,8 @@ export async function createPayment(request: Request) {
 
   const bumps = [...new Set(input.bumps)].sort();
   const plan = CAKTO[input.plan];
-  if (!process.env[plan.link]) return json({ error: "Este plano ainda não está disponível." }, 503);
+  if (!process.env[plan.link] && !accessUrl(input.plan, input.orderId))
+    return json({ error: "Este plano ainda não está disponível." }, 503);
   const offerId = plan.offers[bumps.length];
   if (!offerId || bumps.some((id) => !process.env[BUMP_LINKS[id]])) {
     return json({ error: "Este adicional ainda não está disponível. Desmarque para pagar." }, 400);

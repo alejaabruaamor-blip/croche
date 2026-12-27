@@ -19,11 +19,15 @@ import {
 } from "@/lib/catalog";
 
 export const Route = createFileRoute("/checkout")({
-  validateSearch: (search: Record<string, unknown>): { plano?: PlanId } =>
-    search["plano"] === "essencial" ? { plano: "essencial" } : {},
+  validateSearch: (search: Record<string, unknown>): { plano?: PlanId } => {
+    const plano = search["plano"];
+    return plano === "essencial" || plano === "colecao" ? { plano } : {};
+  },
   head: () => ({ meta: [{ title: "Finalizar pedido — Retrato em Crochê" }] }),
   component: CheckoutPage,
 });
+
+const BUYER_KEY = "comprador-croche";
 
 function CheckoutPage() {
   const plan: PlanId = Route.useSearch().plano ?? "completo";
@@ -45,12 +49,17 @@ function CheckoutPage() {
   useEffect(() => {
     try {
       setName((current) => current || (localStorage.getItem(NAME_KEY) ?? ""));
+      // No upsell, repete os dados digitados nesta mesma aba.
+      const saved = JSON.parse(sessionStorage.getItem(BUYER_KEY) ?? "{}") as Record<string, string>;
+      setEmail((current) => current || (saved["email"] ?? ""));
+      setPhone((current) => current || (saved["phone"] ?? ""));
+      setCpf((current) => current || (saved["cpf"] ?? ""));
     } catch {
       // armazenamento bloqueado: a cliente digita o nome
     }
   }, []);
 
-  const payment = usePayment();
+  const payment = usePayment(plan);
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
   const total = totalCents(selectedBumps, plan);
   const buyer = { name, email, phone, cpf, plan, bumps: selectedBumps };
@@ -60,6 +69,14 @@ function CheckoutPage() {
     isValidName(name) &&
     isValidCpf(cpf) &&
     !payment.busy;
+  useEffect(() => {
+    if (!isValidEmail(email) || !isValidPhone(phone) || !isValidCpf(cpf)) return;
+    try {
+      sessionStorage.setItem(BUYER_KEY, JSON.stringify({ email, phone, cpf }));
+    } catch {
+      // armazenamento bloqueado: a cliente digita de novo
+    }
+  }, [email, phone, cpf]);
   const missing = [
     !isValidName(name) && "nome",
     !isValidCpf(cpf) && "CPF válido",
@@ -188,7 +205,7 @@ function CheckoutPage() {
               </div>
             </section>
 
-            {showOrderBumps ? (
+            {plan === "colecao" ? null : showOrderBumps ? (
               <section className="mb-4 space-y-3">
                 <div className="px-1">
                   <p className="text-[11px] font-bold tracking-[.15em] text-[#9a8065]">
@@ -340,7 +357,7 @@ function CheckoutPage() {
 
             <section className="mt-5 space-y-3">
               <div className="px-1">
-<h2 className="text-lg font-extrabold text-[#493326]">Avaliações</h2>
+                <h2 className="text-lg font-extrabold text-[#493326]">Avaliações</h2>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
@@ -392,7 +409,10 @@ function CheckoutPage() {
                       className="h-14 w-14 shrink-0 rounded-lg object-cover"
                     />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-0.5 text-[13px] leading-none text-[#e0a52f]" aria-label={`${item.stars} de 5 estrelas`}>
+                      <div
+                        className="flex items-center gap-0.5 text-[13px] leading-none text-[#e0a52f]"
+                        aria-label={`${item.stars} de 5 estrelas`}
+                      >
                         {Array.from({ length: 5 }, (_, star) => (
                           <span key={star}>{star < item.stars ? "★" : "☆"}</span>
                         ))}

@@ -8,6 +8,11 @@ export const PLANS = {
     title: "Acesso Completo — Retrato em Crochê",
     cents: 2990,
   },
+  // Upsell oferecido depois da compra aprovada. Não aceita adicionais.
+  colecao: {
+    title: "Coleção Premium — 300 Gráficos",
+    cents: 1799,
+  },
 } as const;
 
 export type PlanId = keyof typeof PLANS;

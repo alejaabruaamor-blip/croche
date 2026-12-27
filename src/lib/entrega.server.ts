@@ -9,6 +9,7 @@ export type Item = PlanId | BumpId;
 const ITEMS: Record<Item, { load: () => Promise<{ default: string }>; file?: string }> = {
   essencial: { load: () => import("../entrega/essencial") },
   completo: { load: () => import("../entrega/completo") },
+  colecao: { load: () => import("../entrega/colecao") },
   fe: { load: () => import("../entrega/fe"), file: "pack-fe.pdf" },
   natal: { load: () => import("../entrega/natal"), file: "pack-natal.pdf" },
   bebe: { load: () => import("../entrega/bebe"), file: "pack-bebe.pdf" },

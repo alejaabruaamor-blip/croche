@@ -156,6 +156,14 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
           Acessar: {link.title}
         </a>
       ))}
+      {order.status === "paid" && order.plan !== "colecao" && (
+        <a
+          href="/upsell/index.html"
+          className="block rounded-xl border-2 border-[#a91f2b] px-4 py-3 font-extrabold text-[#a91f2b]"
+        >
+          Oferta especial: Coleção Premium com 300 gráficos por R$ 17,99
+        </a>
+      )}
       {order.status !== "paid" && (
         <button type="button" onClick={onRestart} className="font-bold text-[#386447] underline">
           {order.status === "pending" ? "Fazer outro pedido" : "Tentar novamente"}
