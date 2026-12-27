@@ -17,3 +17,12 @@ Não precisa de banco de dados nem de webhook: o status é consultado na Cakto.
 - Os links aparecem na tela. O e-mail da Cakto só leva o acesso se o produto tiver a entrega
   configurada no painel.
 - Os links são fixos: quem tiver o endereço consegue abrir.
+
+## Painel e rastreamento
+
+- `/admin`: vendas dos produtos deste site, lidas direto da Cakto. Senha na variável `ADMIN_SENHA`.
+- UTMs do link do anúncio são guardadas no navegador e enviadas na cobrança (`metadata`).
+- Meta Pixel: só carrega com `META_PIXEL_ID` definido. Eventos: PageView, Lead (nome na pressel),
+  InitiateCheckout, Purchase (uma vez por pedido pago) e ViewContent no upsell.
+- O Purchase sai do navegador: se a pessoa pagar o Pix e fechar a página antes da confirmação,
+  o Pixel não registra essa venda (o painel registra).

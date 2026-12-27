@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { BumpId, OrderView, PlanId } from "@/lib/catalog";
+import { savedUtm } from "@/lib/tracking";
 
 export type Buyer = {
   name: string;
@@ -180,6 +181,7 @@ export function usePayment(plan: PlanId) {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               ...buyer,
+              utm: savedUtm(),
               orderId: attempt.current.id,
               fingerprint: fingerprint(),
               method: card ? "card" : "pix",

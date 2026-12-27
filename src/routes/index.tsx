@@ -1,3 +1,4 @@
+import { track } from "@/lib/tracking";
 import { NAME_KEY } from "@/lib/catalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -87,6 +88,7 @@ function Index() {
                   // armazenamento bloqueado: o checkout pede o nome de novo
                 }
                 setStarted(true);
+                track("Lead");
               }}
             >
               <span className="quiz-eyebrow">ANTES DE COMEÇAR</span>

@@ -17,6 +17,7 @@ import {
   type BumpId,
   type PlanId,
 } from "@/lib/catalog";
+import { track } from "@/lib/tracking";
 
 export const Route = createFileRoute("/checkout")({
   validateSearch: (search: Record<string, unknown>): { plano?: PlanId } => {
@@ -60,6 +61,13 @@ function CheckoutPage() {
   }, []);
 
   const payment = usePayment(plan);
+  useEffect(() => {
+    track("InitiateCheckout", { value: PLANS[plan].cents / 100, currency: "BRL" });
+  }, [plan]);
+  const paid = payment.order?.status === "paid" ? payment.order : null;
+  useEffect(() => {
+    if (paid) track("Purchase", { value: paid.totalCents / 100, currency: "BRL" }, paid.id);
+  }, [paid]);
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
   const total = totalCents(selectedBumps, plan);
   const buyer = { name, email, phone, cpf, plan, bumps: selectedBumps };

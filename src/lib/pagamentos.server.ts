@@ -16,29 +16,30 @@ import {
 } from "./catalog";
 import { accessUrl } from "./entrega.server";
 
-const API = "https://api.cakto.com.br/public_api";
+export const API = "https://api.cakto.com.br/public_api";
 /**
  * A API da Cakto aceita UM item por cobrança, então cada total tem uma oferta própria.
  * Os adicionais custam o mesmo: a posição na lista é a quantidade marcada (0 a 4).
  * Se o preço de um adicional mudar, mude também as ofertas na Cakto.
  */
-const CAKTO: Record<PlanId, { productId: string; link: string; offers: readonly string[] }> = {
-  essencial: {
-    productId: "1723a70c-ec07-4154-aa0e-d406e679c094",
-    link: "LINK_ACESSO_ESSENCIAL",
-    offers: ["rjj2t7e", "hues878", "3ajvsak", "d4okb9r", "ievpqv6"],
-  },
-  completo: {
-    productId: "189439cf-c4af-40e0-956e-2aa648c627ee",
-    link: "LINK_ACESSO_COMPLETO",
-    offers: ["6jpywkd", "zjhh5wa", "tv2dyyg", "st66935", "8vmb5in"],
-  },
-  colecao: {
-    productId: "0e38a8f9-f94c-4659-b774-ca1f447a0398",
-    link: "LINK_COLECAO",
-    offers: ["37nro9o"],
-  },
-};
+export const CAKTO: Record<PlanId, { productId: string; link: string; offers: readonly string[] }> =
+  {
+    essencial: {
+      productId: "1723a70c-ec07-4154-aa0e-d406e679c094",
+      link: "LINK_ACESSO_ESSENCIAL",
+      offers: ["rjj2t7e", "hues878", "3ajvsak", "d4okb9r", "ievpqv6"],
+    },
+    completo: {
+      productId: "189439cf-c4af-40e0-956e-2aa648c627ee",
+      link: "LINK_ACESSO_COMPLETO",
+      offers: ["6jpywkd", "zjhh5wa", "tv2dyyg", "st66935", "8vmb5in"],
+    },
+    colecao: {
+      productId: "0e38a8f9-f94c-4659-b774-ca1f447a0398",
+      link: "LINK_COLECAO",
+      offers: ["37nro9o"],
+    },
+  };
 
 const BUMP_LINKS: Record<BumpId, string> = {
   fe: "LINK_PACK_FE",
@@ -48,7 +49,7 @@ const BUMP_LINKS: Record<BumpId, string> = {
 };
 
 /** Sem chave da API e sem link de entrega o pagamento fica desligado. */
-function readConfig() {
+export function readConfig() {
   const clientId = process.env["CAKTO_CLIENT_ID"];
   const clientSecret = process.env["CAKTO_CLIENT_SECRET"];
   if (!clientId || !clientSecret || !process.env["LINK_ACESSO_COMPLETO"]) return null;
@@ -65,7 +66,7 @@ const json = (body: unknown, status = 200) =>
 
 let cachedToken: { clientId: string; value: string; expires: number } | undefined;
 
-async function accessToken(config: Config) {
+export async function accessToken(config: Config) {
   if (cachedToken?.clientId === config.clientId && cachedToken.expires > Date.now()) {
     return cachedToken.value;
   }
@@ -152,6 +153,17 @@ const createSchema = z
     bumps: z.array(z.enum(["fe", "natal", "bebe", "papelaria"])).max(4),
     method: z.enum(["pix", "card"]),
     plan: z.enum(["essencial", "completo", "colecao"]).default("completo"),
+    utm: z
+      .object({
+        utm_source: z.string().max(255),
+        utm_medium: z.string().max(255),
+        utm_campaign: z.string().max(255),
+        utm_term: z.string().max(255),
+        utm_content: z.string().max(255),
+        sck: z.string().max(255),
+      })
+      .partial()
+      .optional(),
     card: z
       .object({ token: z.string().min(4).max(300), antifraud: z.string().min(4).max(200) })
       .optional(),
@@ -212,6 +224,8 @@ export async function createPayment(request: Request) {
           ...(ip ? { ip } : {}),
         },
         items: [{ offerId, quantity: 1 }],
+        // Origem do anúncio: aparece no pedido, na Cakto e no painel.
+        ...(input.utm && Object.keys(input.utm).length ? { metadata: input.utm } : {}),
         ...(input.method === "pix"
           ? { pixExpiresIn: 1800 }
           : {
@@ -255,7 +269,11 @@ export async function readPayment(request: Request) {
   const config = readConfig();
   const value = new URL(request.url).searchParams.get("pedido");
   if (!value) {
-    return json({ enabled: Boolean(config), sdkClientId: config?.sdkClientId ?? null });
+    return json({
+      enabled: Boolean(config),
+      sdkClientId: config?.sdkClientId ?? null,
+      pixelId: process.env["META_PIXEL_ID"] ?? null,
+    });
   }
   const reference = config && readReference(config, value);
   if (!config || !reference) return json({ error: "Não encontrado." }, 404);

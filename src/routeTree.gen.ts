@@ -10,14 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OfertaRouteImport } from './routes/oferta'
 import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
+import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiPagamentosRouteImport } from './routes/api/pagamentos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutRoute = CheckoutRouteImport.update({
@@ -35,6 +42,11 @@ const ApiAcessoRoute = ApiAcessoRouteImport.update({
   path: '/api/acesso',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminRoute = ApiAdminRouteImport.update({
+  id: '/api/admin',
+  path: '/api/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPagamentosRoute = ApiPagamentosRouteImport.update({
   id: '/api/pagamentos',
   path: '/api/pagamentos',
@@ -43,45 +55,69 @@ const ApiPagamentosRoute = ApiPagamentosRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
+  '/api/admin': typeof ApiAdminRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
+  '/api/admin': typeof ApiAdminRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
+  '/api/admin': typeof ApiAdminRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/checkout' | '/oferta' | '/api/acesso' | '/api/pagamentos'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/checkout' | '/oferta' | '/api/acesso' | '/api/pagamentos'
-  id:
-    | '__root__'
+  fullPaths:
     | '/'
+    | '/admin'
     | '/checkout'
     | '/oferta'
     | '/api/acesso'
+    | '/api/admin'
+    | '/api/pagamentos'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/admin'
+    | '/checkout'
+    | '/oferta'
+    | '/api/acesso'
+    | '/api/admin'
+    | '/api/pagamentos'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/checkout'
+    | '/oferta'
+    | '/api/acesso'
+    | '/api/admin'
     | '/api/pagamentos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   CheckoutRoute: typeof CheckoutRoute
   OfertaRoute: typeof OfertaRoute
   ApiAcessoRoute: typeof ApiAcessoRoute
+  ApiAdminRoute: typeof ApiAdminRoute
   ApiPagamentosRoute: typeof ApiPagamentosRoute
 }
 
@@ -92,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout': {
@@ -115,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAcessoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin': {
+      id: '/api/admin'
+      path: '/api/admin'
+      fullPath: '/api/admin'
+      preLoaderRoute: typeof ApiAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pagamentos': {
       id: '/api/pagamentos'
       path: '/api/pagamentos'
@@ -127,9 +177,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   CheckoutRoute: CheckoutRoute,
   OfertaRoute: OfertaRoute,
   ApiAcessoRoute: ApiAcessoRoute,
+  ApiAdminRoute: ApiAdminRoute,
   ApiPagamentosRoute: ApiPagamentosRoute,
 }
 export const routeTree = rootRouteImport

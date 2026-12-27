@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -11,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { captureUtm, startPixel } from "../lib/tracking";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -128,6 +130,17 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+
+  useEffect(() => {
+    // O painel é do dono: não entra nas métricas.
+    if (path === "/admin") return;
+    captureUtm();
+    void fetch("/api/pagamentos")
+      .then((response) => response.json() as Promise<{ pixelId?: string | null }>)
+      .then((config) => config.pixelId && startPixel(config.pixelId))
+      .catch(() => undefined);
+  }, [path]);
 
   return (
     <QueryClientProvider client={queryClient}>
