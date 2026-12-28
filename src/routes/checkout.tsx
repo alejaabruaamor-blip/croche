@@ -17,13 +17,18 @@ import {
   type BumpId,
   type PlanId,
   isUpsell,
+  offCents,
 } from "@/lib/catalog";
 import { track } from "@/lib/tracking";
+import { useBackRedirect } from "@/lib/back-redirect";
 
 export const Route = createFileRoute("/checkout")({
-  validateSearch: (search: Record<string, unknown>): { plano?: PlanId } => {
+  validateSearch: (search: Record<string, unknown>): { plano?: PlanId; oferta?: "volta" } => {
     const plano = search["plano"];
-    return plano === "essencial" || plano === "colecao" || plano === "negocio" ? { plano } : {};
+    return {
+      ...(plano === "essencial" || plano === "colecao" || plano === "negocio" ? { plano } : {}),
+      ...(search["oferta"] === "volta" ? { oferta: "volta" as const } : {}),
+    };
   },
   head: () => ({ meta: [{ title: "Finalizar pedido — Retrato em Crochê" }] }),
   component: CheckoutPage,
@@ -32,7 +37,10 @@ export const Route = createFileRoute("/checkout")({
 const BUYER_KEY = "comprador-croche";
 
 function CheckoutPage() {
-  const plan: PlanId = Route.useSearch().plano ?? "completo";
+  const search = Route.useSearch();
+  const plan: PlanId = search.plano ?? "completo";
+  const off = search.oferta === "volta" && offCents(plan) !== null;
+  const price = totalCents([], plan, off);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -63,15 +71,27 @@ function CheckoutPage() {
 
   const payment = usePayment(plan);
   useEffect(() => {
-    track("InitiateCheckout", { value: PLANS[plan].cents / 100, currency: "BRL" });
-  }, [plan]);
+    track("InitiateCheckout", { value: price / 100, currency: "BRL" });
+  }, [price]);
   const paid = payment.order?.status === "paid" ? payment.order : null;
   useEffect(() => {
     if (paid) track("Purchase", { value: paid.totalCents / 100, currency: "BRL" }, paid.id);
   }, [paid]);
+  // Um pedido antigo de outro preço não esconde o formulário do desconto.
+  const current =
+    payment.order &&
+    (payment.order.plan ?? "completo") === plan &&
+    (!off || payment.order.status === "paid" || payment.order.totalCents === price)
+      ? payment.order
+      : null;
+  // Quem sai do checkout de R$ 29,90 sem gerar pagamento vê o desconto.
+  useBackRedirect(
+    plan === "completo" && !off && !payment.order ? "/volta/completo.html" : "",
+    "pedido-croche",
+  );
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
-  const total = totalCents(selectedBumps, plan);
-  const buyer = { name, email, phone, cpf, plan, bumps: selectedBumps };
+  const total = totalCents(selectedBumps, plan, off);
+  const buyer = { name, email, phone, cpf, plan, bumps: off ? [] : selectedBumps, off };
   const canPay =
     Boolean(payment.enabled) &&
     showOrderBumps &&
@@ -124,8 +144,8 @@ function CheckoutPage() {
           className="mb-5 h-auto w-full rounded-2xl shadow-[0_16px_38px_rgba(82,57,35,0.13)]"
         />
 
-        {payment.order && (payment.order.plan ?? "completo") === plan ? (
-          <OrderPanel order={payment.order} onRestart={payment.reset} />
+        {current ? (
+          <OrderPanel order={current} onRestart={payment.reset} />
         ) : (
           <>
             <section className="mb-4 rounded-2xl border border-[#eadfce] bg-white p-5 shadow-[0_8px_24px_rgba(72,51,35,0.06)]">
@@ -149,8 +169,13 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-[#eee5d9] pt-4">
                 <span className="text-sm text-[#75685b]">Valor do acesso</span>
-                <span className="text-2xl font-black text-[#386447]">
-                  {formatBRL(PLANS[plan].cents)}
+                <span className="text-right">
+                  {off && (
+                    <span className="block text-sm text-[#817466] line-through">
+                      {formatBRL(PLANS[plan].cents)}
+                    </span>
+                  )}
+                  <span className="text-2xl font-black text-[#386447]">{formatBRL(price)}</span>
                 </span>
               </div>
             </section>
@@ -214,7 +239,7 @@ function CheckoutPage() {
               </div>
             </section>
 
-            {isUpsell(plan) ? null : showOrderBumps ? (
+            {isUpsell(plan) || off ? null : showOrderBumps ? (
               <section className="mb-4 space-y-3">
                 <div className="px-1">
                   <p className="text-[11px] font-bold tracking-[.15em] text-[#9a8065]">

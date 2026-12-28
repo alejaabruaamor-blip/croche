@@ -10,6 +10,8 @@ export type Buyer = {
   cpf: string;
   plan: PlanId;
   bumps: BumpId[];
+  /** Preço com desconto, vindo das páginas de "voltar". */
+  off?: boolean;
 };
 
 export type Card = {

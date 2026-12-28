@@ -2,7 +2,8 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createPayment, makeReference, readPayment } from "@/lib/pagamentos.server";
+import type { PlanId } from "@/lib/catalog";
+import { CAKTO, createPayment, makeReference, readPayment } from "@/lib/pagamentos.server";
 
 const sent: { headers: Record<string, string>; body: Record<string, unknown> }[] = [];
 let order = { status: "waiting_payment", baseAmount: "29.90", product: { id: "" } };
@@ -61,6 +62,30 @@ afterEach(() => {
 });
 
 describe("pagamentos Cakto", () => {
+  it.each([
+    ["completo", "7pfy4rt", 1999],
+    ["colecao", "roh56kb", 1299],
+    ["negocio", "siivnh3", 1999],
+  ])("cobra o desconto do plano %s só pela oferta certa", async (plan, offerId, cents) => {
+    vi.stubEnv("ENTREGA_KEY", "a".repeat(64));
+    const result = await (await post(body({ plan, off: true }))).json();
+    expect(sent[0]?.body).toMatchObject({ items: [{ offerId }] });
+    expect(result).toMatchObject({ totalCents: cents });
+    order = {
+      status: "paid",
+      baseAmount: (cents / 100).toFixed(2),
+      product: { id: CAKTO[plan as PlanId].productId },
+    };
+    expect(await (await status(result.ref)).json()).toMatchObject({ status: "paid" });
+  });
+
+  it("não dá desconto no essencial nem junto com adicionais", async () => {
+    vi.stubEnv("ENTREGA_KEY", "a".repeat(64));
+    expect((await post(body({ plan: "essencial", off: true }))).status).toBe(400);
+    expect((await post(body({ bumps: ["fe"], off: true }))).status).toBe(400);
+    expect(sent).toHaveLength(0);
+  });
+
   it.each([
     ["essencial", "rjj2t7e", 1090],
     ["completo", "6jpywkd", 2990],

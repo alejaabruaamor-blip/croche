@@ -22,29 +22,34 @@ export const API = "https://api.cakto.com.br/public_api";
  * Os adicionais custam o mesmo: a posição na lista é a quantidade marcada (0 a 4).
  * Se o preço de um adicional mudar, mude também as ofertas na Cakto.
  */
-export const CAKTO: Record<PlanId, { productId: string; link: string; offers: readonly string[] }> =
-  {
-    essencial: {
-      productId: "1723a70c-ec07-4154-aa0e-d406e679c094",
-      link: "LINK_ACESSO_ESSENCIAL",
-      offers: ["rjj2t7e", "hues878", "3ajvsak", "d4okb9r", "ievpqv6"],
-    },
-    completo: {
-      productId: "189439cf-c4af-40e0-956e-2aa648c627ee",
-      link: "LINK_ACESSO_COMPLETO",
-      offers: ["6jpywkd", "zjhh5wa", "tv2dyyg", "st66935", "8vmb5in"],
-    },
-    colecao: {
-      productId: "0e38a8f9-f94c-4659-b774-ca1f447a0398",
-      link: "LINK_COLECAO",
-      offers: ["37nro9o"],
-    },
-    negocio: {
-      productId: "fa3c2af8-41a1-4634-a2bc-ebdff1a591f0",
-      link: "LINK_NEGOCIO",
-      offers: ["39q7nyw"],
-    },
-  };
+export const CAKTO: Record<
+  PlanId,
+  { productId: string; link: string; offers: readonly string[]; offOffer?: string }
+> = {
+  essencial: {
+    productId: "1723a70c-ec07-4154-aa0e-d406e679c094",
+    link: "LINK_ACESSO_ESSENCIAL",
+    offers: ["rjj2t7e", "hues878", "3ajvsak", "d4okb9r", "ievpqv6"],
+  },
+  completo: {
+    productId: "189439cf-c4af-40e0-956e-2aa648c627ee",
+    link: "LINK_ACESSO_COMPLETO",
+    offers: ["6jpywkd", "zjhh5wa", "tv2dyyg", "st66935", "8vmb5in"],
+    offOffer: "7pfy4rt",
+  },
+  colecao: {
+    productId: "0e38a8f9-f94c-4659-b774-ca1f447a0398",
+    link: "LINK_COLECAO",
+    offers: ["37nro9o"],
+    offOffer: "roh56kb",
+  },
+  negocio: {
+    productId: "fa3c2af8-41a1-4634-a2bc-ebdff1a591f0",
+    link: "LINK_NEGOCIO",
+    offers: ["39q7nyw"],
+    offOffer: "siivnh3",
+  },
+};
 
 const BUMP_LINKS: Record<BumpId, string> = {
   fe: "LINK_PACK_FE",
@@ -94,7 +99,13 @@ export async function accessToken(config: Config) {
 }
 
 /** O pedido não é guardado aqui: a referência assinada diz o que foi comprado. */
-type Reference = { id: string; method: "pix" | "card"; plan?: PlanId; bumps: BumpId[] };
+type Reference = {
+  id: string;
+  method: "pix" | "card";
+  plan?: PlanId;
+  bumps: BumpId[];
+  off?: boolean;
+};
 
 const sign = (config: Config, payload: string) =>
   createHmac("sha256", config.clientSecret).update(payload).digest("base64url");
@@ -141,7 +152,7 @@ function view(config: Config, reference: Reference, status: OrderStatus, pixCode
     status,
     method: reference.method,
     plan,
-    totalCents: totalCents(reference.bumps, plan),
+    totalCents: totalCents(reference.bumps, plan, reference.off),
     ...(pixCode && status === "pending" ? { pixCode } : {}),
     ...(status === "paid" ? { links } : {}),
   } satisfies OrderView;
@@ -158,6 +169,7 @@ const createSchema = z
     bumps: z.array(z.enum(["fe", "natal", "bebe", "papelaria"])).max(4),
     method: z.enum(["pix", "card"]),
     plan: z.enum(["essencial", "completo", "colecao", "negocio"]).default("completo"),
+    off: z.boolean().optional(),
     utm: z
       .object({
         utm_source: z.string().max(255),
@@ -200,7 +212,10 @@ export async function createPayment(request: Request) {
   const plan = CAKTO[input.plan];
   if (!process.env[plan.link] && !accessUrl(input.plan, input.orderId))
     return json({ error: "Este plano ainda não está disponível." }, 503);
-  const offerId = plan.offers[bumps.length];
+  if (input.off && (!plan.offOffer || bumps.length)) {
+    return json({ error: "Este desconto não está disponível." }, 400);
+  }
+  const offerId = input.off ? plan.offOffer : plan.offers[bumps.length];
   if (!offerId || bumps.some((id) => !process.env[BUMP_LINKS[id]])) {
     return json({ error: "Este adicional ainda não está disponível. Desmarque para pagar." }, 400);
   }
@@ -262,6 +277,7 @@ export async function createPayment(request: Request) {
       method: input.method,
       plan: input.plan,
       bumps,
+      ...(input.off ? { off: true } : {}),
     };
     return json(view(config, reference, mapStatus(payment.status), payment.pix?.qrCode));
   } catch (error) {
@@ -296,7 +312,7 @@ export async function readPayment(request: Request) {
     const matches =
       order.product?.id === CAKTO[reference.plan ?? "completo"].productId &&
       Math.round(Number(order.baseAmount) * 100) ===
-        totalCents(reference.bumps, reference.plan ?? "completo");
+        totalCents(reference.bumps, reference.plan ?? "completo", reference.off);
     if (!matches) {
       console.error("Pedido não confere", reference.id);
       return json(view(config, reference, "pending"));

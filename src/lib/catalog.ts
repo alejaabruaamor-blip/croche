@@ -7,15 +7,18 @@ export const PLANS = {
   completo: {
     title: "Acesso Completo — Retrato em Crochê",
     cents: 2990,
+    offCents: 1999,
   },
   // Upsell oferecido depois da compra aprovada. Não aceita adicionais.
   colecao: {
     title: "Coleção Premium — 300 Gráficos",
     cents: 1799,
+    offCents: 1299,
   },
   negocio: {
     title: "Do Crochê às Vendas — Treinamento",
     cents: 2799,
+    offCents: 1999,
   },
 } as const;
 
@@ -53,7 +56,15 @@ export const ORDER_BUMPS = [
 
 export type BumpId = (typeof ORDER_BUMPS)[number]["id"];
 
-export function totalCents(bumps: readonly string[], plan: PlanId = "completo") {
+/** Preço com o desconto das páginas de "voltar". Null se o plano não tem. */
+export function offCents(plan: PlanId): number | null {
+  const item = PLANS[plan];
+  return "offCents" in item ? item.offCents : null;
+}
+
+export function totalCents(bumps: readonly string[], plan: PlanId = "completo", off = false) {
+  // A oferta com desconto é fechada: sem adicionais.
+  if (off) return offCents(plan) ?? PLANS[plan].cents;
   return ORDER_BUMPS.reduce<number>(
     (sum, bump) => (bumps.includes(bump.id) ? sum + bump.cents : sum),
     PLANS[plan].cents,
