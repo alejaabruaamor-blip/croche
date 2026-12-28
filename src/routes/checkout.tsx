@@ -21,6 +21,7 @@ import {
 } from "@/lib/catalog";
 import { track } from "@/lib/tracking";
 import { useBackRedirect } from "@/lib/back-redirect";
+import { clock, useDiscountDeadline } from "@/lib/desconto";
 
 export const Route = createFileRoute("/checkout")({
   validateSearch: (search: Record<string, unknown>): { plano?: PlanId; oferta?: "volta" } => {
@@ -39,7 +40,9 @@ const BUYER_KEY = "comprador-croche";
 function CheckoutPage() {
   const search = Route.useSearch();
   const plan: PlanId = search.plano ?? "completo";
-  const off = search.oferta === "volta" && offCents(plan) !== null;
+  const wantsOff = search.oferta === "volta" && offCents(plan) !== null;
+  const offLeft = useDiscountDeadline(plan, wantsOff);
+  const off = wantsOff && offLeft !== 0;
   const price = totalCents([], plan, off);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -119,21 +122,38 @@ function CheckoutPage() {
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#fff8ed_0%,_#f5eee3_48%,_#efe5d7_100%)] px-4 pb-10 pt-4 text-[#382b21]">
       <div className="mx-auto max-w-xl">
         <div className="mb-4 rounded-xl border border-[#a91f2b] bg-gradient-to-r from-[#8f1724] via-[#bd2935] to-[#8f1724] px-4 py-3 text-center text-white shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#e8d2a8]">
-            Condição especial disponível nesta visita
-          </p>
-          <div className="mt-1 flex items-center justify-center gap-2">
-            <span className="text-sm font-medium">Tempo para concluir</span>
-            <span
-              className="rounded-md bg-[#fff8eb] px-3 py-1 font-mono text-2xl font-extrabold tracking-wider text-[#563b29]"
-              aria-live="off"
-            >
-              {minutes}:{seconds}
-            </span>
-          </div>
-          <p className="mt-1 text-[10px] text-[#e8d9c6]">
-            A contagem começa novamente quando esta página for aberta em uma nova visita.
-          </p>
+          {wantsOff && offLeft !== null ? (
+            <p className="text-sm font-bold">
+              {off ? (
+                <>
+                  Seu desconto termina em{" "}
+                  <span className="rounded-md bg-[#fff8eb] px-3 py-1 font-mono text-2xl font-extrabold text-[#8f1724]">
+                    {clock(offLeft)}
+                  </span>
+                </>
+              ) : (
+                "O tempo do desconto terminou. O valor voltou ao preço normal."
+              )}
+            </p>
+          ) : (
+            <>
+              <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#e8d2a8]">
+                Condição especial disponível nesta visita
+              </p>
+              <div className="mt-1 flex items-center justify-center gap-2">
+                <span className="text-sm font-medium">Tempo para concluir</span>
+                <span
+                  className="rounded-md bg-[#fff8eb] px-3 py-1 font-mono text-2xl font-extrabold tracking-wider text-[#563b29]"
+                  aria-live="off"
+                >
+                  {minutes}:{seconds}
+                </span>
+              </div>
+              <p className="mt-1 text-[10px] text-[#e8d9c6]">
+                A contagem começa novamente quando esta página for aberta em uma nova visita.
+              </p>
+            </>
+          )}
         </div>
 
         <img

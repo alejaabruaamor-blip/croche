@@ -6,3 +6,15 @@ fetch("/api/pagamentos").then(r=>r.json()).then(({pixelId})=>{if(!/^\d{5,20}$/.t
 let visitante="";try{visitante=localStorage.getItem("visitante-croche")||"";if(!visitante)localStorage.setItem("visitante-croche",visitante=crypto.randomUUID())}catch(e){visitante=crypto.randomUUID()}
 const avisar=()=>{if(document.visibilityState==="visible")fetch("/api/online",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:visitante,page:dados.page}),keepalive:true}).catch(()=>{})};
 avisar();setInterval(avisar,45000);document.addEventListener("visibilitychange",avisar);
+
+// Prazo real do desconto: o mesmo do checkout (src/lib/desconto.ts).
+(function(){const chave="desconto-croche:"+dados.plan;let fim=0;
+try{fim=Number(localStorage.getItem(chave));if(!fim)localStorage.setItem(chave,String(fim=Date.now()+15*60000))}catch(e){document.querySelectorAll(".left").forEach(n=>n.remove());document.querySelector(".top").textContent="ESPERE! Antes de sair, veja este desconto";return}
+let timer=0;const tique=()=>{const s=Math.max(0,Math.ceil((fim-Date.now())/1000));
+if(s){const t=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");document.querySelectorAll(".clock").forEach(n=>n.textContent=t);return}
+clearInterval(timer);
+document.querySelector(".top").textContent="O tempo do desconto terminou";
+const caixa=document.querySelector(".price");const antigo=caixa.querySelector("s").textContent;
+caixa.querySelector("p").textContent="Preço normal";caixa.querySelector("strong").textContent=antigo;caixa.querySelector("span").remove();caixa.querySelector(".left").remove();
+document.querySelectorAll("a.go").forEach(a=>{a.href=dados.normal;a.textContent="CONTINUAR POR "+antigo})};
+timer=setInterval(tique,1000);tique()})();
