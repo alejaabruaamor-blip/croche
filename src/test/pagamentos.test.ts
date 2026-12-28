@@ -61,6 +61,18 @@ afterEach(() => {
 });
 
 describe("pagamentos Cakto", () => {
+  it.each([
+    ["essencial", "rjj2t7e", 1090],
+    ["completo", "6jpywkd", 2990],
+    ["colecao", "37nro9o", 1799],
+    ["negocio", "39q7nyw", 2799],
+  ])("gera o Pix do plano %s com a oferta e o valor certos", async (plan, offerId, cents) => {
+    vi.stubEnv("ENTREGA_KEY", "a".repeat(64));
+    const result = await (await post(body({ plan }))).json();
+    expect(sent[0]?.body).toMatchObject({ items: [{ offerId }] });
+    expect(result).toMatchObject({ pixCode: "000201", totalCents: cents });
+  });
+
   it("fica desligado sem o link de entrega", async () => {
     vi.stubEnv("LINK_ACESSO_COMPLETO", "");
     expect((await post(body())).status).toBe(503);

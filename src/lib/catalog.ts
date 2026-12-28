@@ -13,9 +13,16 @@ export const PLANS = {
     title: "Coleção Premium — 300 Gráficos",
     cents: 1799,
   },
+  negocio: {
+    title: "Do Crochê às Vendas — Treinamento",
+    cents: 2799,
+  },
 } as const;
 
 export type PlanId = keyof typeof PLANS;
+
+/** Ofertas feitas depois da compra principal: sem adicionais e com pedido separado. */
+export const isUpsell = (plan: PlanId) => plan === "colecao" || plan === "negocio";
 
 export const ORDER_BUMPS = [
   {

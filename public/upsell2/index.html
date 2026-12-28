@@ -38,8 +38,8 @@ details{padding:18px;margin-bottom:14px}summary{cursor:pointer;font-weight:900}d
 <section><div class="w" style="max-width:680px"><h2>Perguntas frequentes</h2><details><summary>O treinamento ensina os pontos de crochê?</summary><p>O foco é o negócio: preço, divulgação, clientes, encomendas e catálogo.</p></details><details><summary>Estou começando agora. Serve para mim?</summary><p>Sim. O primeiro módulo trata de como começar com os materiais que você já possui.</p></details><details><summary>Tem mensalidade?</summary><p>Não. São R$ 27,99 em pagamento único.</p></details><details><summary>A renda é garantida?</summary><p>Não. Os resultados dependem da sua dedicação, das suas peças e da procura na sua região.</p></details></div></section>
 <a class="bar" href="#oferta">Quero o treinamento por R$ 27,99</a>
 <script>
-// Cole aqui o link de checkout desta oferta (R$ 27,99). Vazio = botão desativado.
-const LINK_ACEITAR="";
+// Checkout desta oferta (R$ 27,99).
+const LINK_ACEITAR="/checkout?plano=negocio";
 let p="";try{p=JSON.parse(localStorage.getItem("pedido-croche")).plan}catch(e){}
 if(p==="essencial")document.querySelector(".nao").href="/checkout?plano=essencial";
 if(LINK_ACEITAR){const b=document.querySelector(".sim");b.disabled=false;b.onclick=()=>location.href=LINK_ACEITAR;document.querySelector(".st").textContent="Pagamento único de R$ 27,99."}

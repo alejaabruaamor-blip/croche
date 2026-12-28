@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { BumpId, OrderView, PlanId } from "@/lib/catalog";
+import { isUpsell, type BumpId, type OrderView, type PlanId } from "@/lib/catalog";
 import { savedUtm } from "@/lib/tracking";
 
 export type Buyer = {
@@ -65,7 +65,7 @@ const ORDER_KEY = "pedido-croche";
 const DEVICE_KEY = "aparelho-croche";
 
 /** O upsell tem chave própria para não apagar os links da compra principal. */
-const orderKey = (plan: PlanId) => (plan === "colecao" ? "pedido-colecao" : ORDER_KEY);
+const orderKey = (plan: PlanId) => (isUpsell(plan) ? `pedido-${plan}` : ORDER_KEY);
 
 function stored(key: string) {
   try {

@@ -16,13 +16,14 @@ import {
   totalCents,
   type BumpId,
   type PlanId,
+  isUpsell,
 } from "@/lib/catalog";
 import { track } from "@/lib/tracking";
 
 export const Route = createFileRoute("/checkout")({
   validateSearch: (search: Record<string, unknown>): { plano?: PlanId } => {
     const plano = search["plano"];
-    return plano === "essencial" || plano === "colecao" ? { plano } : {};
+    return plano === "essencial" || plano === "colecao" || plano === "negocio" ? { plano } : {};
   },
   head: () => ({ meta: [{ title: "Finalizar pedido — Retrato em Crochê" }] }),
   component: CheckoutPage,
@@ -213,7 +214,7 @@ function CheckoutPage() {
               </div>
             </section>
 
-            {plan === "colecao" ? null : showOrderBumps ? (
+            {isUpsell(plan) ? null : showOrderBumps ? (
               <section className="mb-4 space-y-3">
                 <div className="px-1">
                   <p className="text-[11px] font-bold tracking-[.15em] text-[#9a8065]">

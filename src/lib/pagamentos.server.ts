@@ -39,6 +39,11 @@ export const CAKTO: Record<PlanId, { productId: string; link: string; offers: re
       link: "LINK_COLECAO",
       offers: ["37nro9o"],
     },
+    negocio: {
+      productId: "fa3c2af8-41a1-4634-a2bc-ebdff1a591f0",
+      link: "LINK_NEGOCIO",
+      offers: ["39q7nyw"],
+    },
   };
 
 const BUMP_LINKS: Record<BumpId, string> = {
@@ -152,7 +157,7 @@ const createSchema = z
     fingerprint: z.string().min(8).max(100),
     bumps: z.array(z.enum(["fe", "natal", "bebe", "papelaria"])).max(4),
     method: z.enum(["pix", "card"]),
-    plan: z.enum(["essencial", "completo", "colecao"]).default("completo"),
+    plan: z.enum(["essencial", "completo", "colecao", "negocio"]).default("completo"),
     utm: z
       .object({
         utm_source: z.string().max(255),

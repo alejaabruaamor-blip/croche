@@ -10,6 +10,7 @@ const ITEMS: Record<Item, { load: () => Promise<{ default: string }>; file?: str
   essencial: { load: () => import("../entrega/essencial") },
   completo: { load: () => import("../entrega/completo") },
   colecao: { load: () => import("../entrega/colecao") },
+  negocio: { load: () => import("../entrega/negocio") },
   fe: { load: () => import("../entrega/fe"), file: "pack-fe.pdf" },
   natal: { load: () => import("../entrega/natal"), file: "pack-natal.pdf" },
   bebe: { load: () => import("../entrega/bebe"), file: "pack-bebe.pdf" },

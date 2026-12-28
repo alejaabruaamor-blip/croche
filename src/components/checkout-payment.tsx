@@ -2,13 +2,23 @@ import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
 
 import type { Card } from "@/hooks/use-payment";
-import { formatBRL, isValidCardNumber, type OrderView } from "@/lib/catalog";
+import { formatBRL, isValidCardNumber, type OrderView, isUpsell } from "@/lib/catalog";
 
 export const inputClass =
   "w-full rounded-xl border border-[#ded4c6] bg-[#fffdfa] px-3 py-3 text-base outline-none transition focus:border-[#8b704d] focus:ring-2 focus:ring-[#8b704d]/15";
 
 const cardInput =
   "mt-1 w-full min-w-0 rounded-lg border border-[#dfe3e8] bg-[#fffdfa] px-3 py-3 text-base font-normal text-[#1f3350] outline-none placeholder:text-[#98a1ad] focus:border-[#3b9ee0] focus:ring-2 focus:ring-[#3b9ee0]/20";
+
+/** Volta para a compra principal, no plano que a pessoa comprou. */
+function mainCheckout() {
+  try {
+    const plan = (JSON.parse(localStorage.getItem("pedido-croche") ?? "null") as OrderView)?.plan;
+    return plan === "essencial" ? "/checkout?plano=essencial" : "/checkout";
+  } catch {
+    return "/checkout";
+  }
+}
 
 export function CardForm({
   disabled,
@@ -156,12 +166,25 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
           Acessar: {link.title}
         </a>
       ))}
-      {order.status === "paid" && order.plan !== "colecao" && (
+      {order.status === "paid" && !isUpsell(order.plan) && (
         <a
           href="/upsell/index.html"
           className="block rounded-xl border-2 border-[#a91f2b] px-4 py-3 font-extrabold text-[#a91f2b]"
         >
           Oferta especial: Coleção Premium com 300 gráficos por R$ 17,99
+        </a>
+      )}
+      {order.status === "paid" && order.plan === "colecao" && (
+        <a
+          href="/upsell2/index.html"
+          className="block rounded-xl border-2 border-[#a91f2b] px-4 py-3 font-extrabold text-[#a91f2b]"
+        >
+          Oferta especial: treinamento Do Crochê às Vendas por R$ 27,99
+        </a>
+      )}
+      {order.status === "paid" && isUpsell(order.plan) && (
+        <a href={mainCheckout()} className="block font-bold text-[#386447] underline">
+          Ver minha primeira compra
         </a>
       )}
       {order.status !== "paid" && (
