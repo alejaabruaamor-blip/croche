@@ -56,5 +56,5 @@ fetch("/api/pagamentos").then(r=>r.json()).then(({pixelId})=>{if(!/^\d{5,20}$/.t
 let visitante="";try{visitante=localStorage.getItem("visitante-croche")||"";if(!visitante)localStorage.setItem("visitante-croche",visitante=crypto.randomUUID())}catch(e){visitante=crypto.randomUUID()}
 const avisar=()=>{if(document.visibilityState==="visible")fetch("/api/online",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:visitante,page:"upsell"}),keepalive:true}).catch(()=>{})};
 avisar();setInterval(avisar,45000);document.addEventListener("visibilitychange",avisar);
-</script><script src="/back-redirect.js" data-to="/upsell2/index.html" data-comprado="pedido-negocio"></script>
+</script><script src="/back-redirect.js?v=2" data-to="/upsell2/index.html" data-comprado="pedido-negocio"></script>
 </body></html>

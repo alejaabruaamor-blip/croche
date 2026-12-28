@@ -62,7 +62,7 @@ function Index() {
     if (window.backRedirect) start();
     else {
       const script = document.createElement("script");
-      script.src = "/back-redirect.js";
+      script.src = "/back-redirect.js?v=2";
       script.onload = start;
       document.head.appendChild(script);
     }

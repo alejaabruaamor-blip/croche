@@ -13,17 +13,32 @@
     } catch (e) {
       return function () {};
     }
-    var armed = false;
-    var events = ["pointerup", "touchend", "keydown"];
-    // O navegador só respeita o histórico criado depois de um toque da pessoa.
-    function arm() {
-      if (armed) return;
-      armed = true;
-      history.replaceState(Object.assign({}, history.state, { voltar: true }), "");
-      history.pushState(null, "", location.href);
+    // Cada entrada do histórico recebe um número; "voltar" é cair num número abaixo do topo.
+    var top = 0;
+    function push() {
+      if (!top) {
+        history.replaceState(Object.assign({}, history.state, { voltar: 0 }), "");
+      }
+      top += 1;
+      history.pushState(Object.assign({}, history.state, { voltar: top }), "", location.href);
+    }
+    // Ao abrir: já vale no Safari e nos navegadores de dentro de aplicativos.
+    push();
+    // No primeiro toque: o Chrome só respeita histórico criado depois de um toque.
+    // "click" não dispara ao rolar a tela, por isso não usamos "touchend".
+    var events = ["click", "keydown"];
+    function disarm() {
+      events.forEach(function (name) {
+        removeEventListener(name, onTap, true);
+      });
+    }
+    function onTap() {
+      disarm();
+      push();
     }
     function back(event) {
-      if (!armed || !event.state || !event.state.voltar) return;
+      var level = event.state && event.state.voltar;
+      if (typeof level !== "number" || level >= top) return;
       try {
         sessionStorage.setItem(key, "1");
       } catch (e) {
@@ -32,13 +47,11 @@
       location.replace(to);
     }
     events.forEach(function (name) {
-      addEventListener(name, arm, true);
+      addEventListener(name, onTap, true);
     });
     addEventListener("popstate", back);
     return function () {
-      events.forEach(function (name) {
-        removeEventListener(name, arm, true);
-      });
+      disarm();
       removeEventListener("popstate", back);
     };
   };
