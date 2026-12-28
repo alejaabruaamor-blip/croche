@@ -1,7 +1,7 @@
 import { track } from "@/lib/tracking";
 import { NAME_KEY } from "@/lib/catalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowLeft, Check, Heart } from "lucide-react";
 import { getQuizResult, quizQuestions } from "@/lib/quiz";
 
@@ -43,6 +43,8 @@ function Index() {
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("");
   const [started, setStarted] = useState(false);
+  const [missingName, setMissingName] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
   const firstName = name.trim().split(/\s+/)[0] ?? "";
   useEffect(() => {
     setReady(true);
@@ -57,23 +59,35 @@ function Index() {
         </span>
         <span className="quiz-header-note">Sua história, ponto por ponto</span>
       </header>
-      <div className="quiz-layout">
+      <div className={started ? "quiz-layout" : "quiz-layout is-intro"}>
         <aside className="quiz-inspiration">
-          <img
-            src="https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607576704-c-bebe.webp"
-            alt="Retrato de um bebê feito em crochê e emoldurado"
-            fetchPriority="high"
-          />
-          <div className="quiz-photo-caption">
-            <span>DA FOTO AO PRIMEIRO PONTO</span>
-            <h2>
-              Uma lembrança.
-              <br />
-              Milhares de pontos.
-              <br />
-              <em>Feitos por você.</em>
-            </h2>
-          </div>
+          {started ? (
+            <>
+              <img
+                src="https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607576704-c-bebe.webp"
+                alt="Retrato de um bebê feito em crochê e emoldurado"
+              />
+              <div className="quiz-photo-caption">
+                <span>DA FOTO AO PRIMEIRO PONTO</span>
+                <h2>
+                  Uma lembrança.
+                  <br />
+                  Milhares de pontos.
+                  <br />
+                  <em>Feitos por você.</em>
+                </h2>
+              </div>
+            </>
+          ) : (
+            <>
+              <img
+                src="/images/pressel/03.webp"
+                alt="Foto de um gato no celular ao lado do mesmo gato feito em crochê"
+                fetchPriority="high"
+              />
+              <span className="quiz-photo-badge">Da foto ao crochê</span>
+            </>
+          )}
         </aside>
         <section className="quiz-card" aria-live="polite">
           {!started ? (
@@ -81,39 +95,33 @@ function Index() {
               className="quiz-intro"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!firstName) return;
+                if (!firstName) {
+                  setMissingName(true);
+                  nameInput.current?.focus();
+                  return;
+                }
                 try {
                   localStorage.setItem(NAME_KEY, name.trim());
                 } catch {
                   // armazenamento bloqueado: o checkout pede o nome de novo
                 }
                 setStarted(true);
+                window.scrollTo(0, 0);
                 track("Lead");
               }}
             >
-              <span className="quiz-eyebrow">ANTES DE COMEÇAR</span>
-              <h1>Transforme uma foto especial em crochê, ponto por ponto</h1>
+              <span className="quiz-eyebrow">PARA QUEM JÁ FAZ PONTO BAIXO</span>
+              <h1>
+                Transforme a foto de quem você ama em um <em>quadro de crochê</em>
+              </h1>
               <p className="quiz-description">
-                Responda 4 perguntas rápidas para descobrir por onde começar. Depois, assista ao
-                vídeo e conheça a ferramenta.
+                Filho, neto, casal ou o bichinho da casa: descubra por onde começar o seu.
               </p>
-              <ul className="quiz-intro-list">
-                <li>
-                  <Check size={15} aria-hidden="true" /> A ferramenta gera o gráfico com as cores a
-                  partir da sua foto
-                </li>
-                <li>
-                  <Check size={15} aria-hidden="true" /> Você não precisa saber desenhar
-                </li>
-                <li>
-                  <Check size={15} aria-hidden="true" /> Para fazer a peça, é preciso saber ponto
-                  baixo
-                </li>
-              </ul>
               <label className="quiz-name-label" htmlFor="quiz-name">
                 Como você se chama?
               </label>
               <input
+                ref={nameInput}
                 id="quiz-name"
                 className="quiz-name-input"
                 type="text"
@@ -121,15 +129,61 @@ function Index() {
                 placeholder="Digite seu nome"
                 maxLength={40}
                 value={name}
+                aria-invalid={missingName && !firstName}
                 onChange={(event) => setName(event.target.value)}
               />
-              <button type="submit" className="quiz-next" disabled={!ready || !firstName}>
-                Começar
-                <ArrowRight size={18} />
+              {missingName && !firstName && (
+                <p className="quiz-name-error" role="alert">
+                  Digite seu nome para começar.
+                </p>
+              )}
+              <button type="submit" className="quiz-next" disabled={!ready}>
+                Quero começar
+                <ArrowRight size={20} />
               </button>
               <div className="quiz-bottom">
-                <span>Leva menos de 1 minuto · Sem enviar fotos</span>
+                <span>4 perguntas · menos de 1 minuto · sem enviar fotos</span>
               </div>
+              <h2 className="quiz-section-title">Como funciona</h2>
+              <ol className="quiz-steps">
+                <li>
+                  <b>Escolha uma foto especial</b>
+                  Nítida e com o rosto bem iluminado.
+                </li>
+                <li>
+                  <b>A ferramenta monta o gráfico</b>
+                  Com as cores, sem precisar saber desenhar.
+                </li>
+                <li>
+                  <b>Você faz ponto por ponto</b>
+                  Em ponto baixo, no seu ritmo.
+                </li>
+              </ol>
+              <h2 className="quiz-section-title">Inspire-se</h2>
+              <div className="quiz-gallery">
+                {[
+                  ["01", "Retratos de bebê, criança, pets e casal feitos em crochê"],
+                  ["05", "Foto de uma menina no celular e o retrato dela em crochê"],
+                  ["07", "Retratos de casal, bebê, cachorro e avó em crochê"],
+                  ["04", "Foto de um cachorro no celular e o retrato dele em crochê"],
+                ].map(([file, alt]) => (
+                  <img
+                    key={file}
+                    src={`/images/pressel/${file}.webp`}
+                    alt={alt}
+                    loading="lazy"
+                  />
+                ))}
+              </div>
+              <p className="quiz-gallery-note">Imagens ilustrativas.</p>
+              <button
+                type="button"
+                className="quiz-next"
+                onClick={() => nameInput.current?.focus()}
+              >
+                Fazer o meu
+                <ArrowRight size={20} />
+              </button>
             </form>
           ) : question ? (
             <>
