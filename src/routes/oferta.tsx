@@ -34,6 +34,12 @@ export const Route = createFileRoute("/oferta")({
   component: Index,
 });
 
+declare global {
+  interface Window {
+    backRedirect?: (to: string, bought?: string) => () => void;
+  }
+}
+
 const OfferContent = memo(function OfferContent({
   containerRef,
 }: {
@@ -45,6 +51,26 @@ const OfferContent = memo(function OfferContent({
 function Index() {
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+
+  // Back redirect: quem toca em "voltar" vê o plano de R$ 10,90 antes de sair.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    const start = () => {
+      if (!cancelled) stop = window.backRedirect?.("/checkout?plano=essencial", "pedido-croche");
+    };
+    if (window.backRedirect) start();
+    else {
+      const script = document.createElement("script");
+      script.src = "/back-redirect.js";
+      script.onload = start;
+      document.head.appendChild(script);
+    }
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   useEffect(() => {
     setReady(true);
