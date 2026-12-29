@@ -18,7 +18,7 @@ import {
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import type { AdminData, AdminOrder } from "@/lib/admin.server";
-import { PLANS, formatBRL, type PlanId } from "@/lib/catalog";
+import { PLANS, formatBRL, type PlanId, isUpsell } from "@/lib/catalog";
 import type { Online, Page } from "@/lib/online.server";
 import type { FunnelData, Step } from "@/lib/funil.server";
 
@@ -677,7 +677,11 @@ function AdminPage() {
           )}
 
           {data && shown === "funil" && (
-            <Funnel password={password} days={days} paid={paid.length} />
+            <Funnel
+              password={password}
+              days={days}
+              paid={paid.filter((o) => !isUpsell(o.plan)).length}
+            />
           )}
 
           {data && shown === "pedidos" && (
