@@ -3,6 +3,7 @@ import {
   BarChart3,
   DollarSign,
   ExternalLink,
+  Filter,
   Home,
   LogOut,
   Megaphone,
@@ -19,6 +20,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import type { AdminData, AdminOrder } from "@/lib/admin.server";
 import { PLANS, formatBRL, type PlanId } from "@/lib/catalog";
 import type { Online, Page } from "@/lib/online.server";
+import type { FunnelData, Step } from "@/lib/funil.server";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -36,6 +38,7 @@ const PERIODS = [
 ] as const;
 const VIEWS = [
   ["geral", "Visão geral", Home],
+  ["funil", "Funil", Filter],
   ["pedidos", "Pedidos", ShoppingBag],
   ["clientes", "Clientes", Users],
   ["produtos", "Produtos", Package],
@@ -99,6 +102,107 @@ function useOnline(password: string) {
     };
   }, [password]);
   return online;
+}
+
+const STEP_NAMES: [Step, string][] = [
+  ["pressel", "Abriu a primeira página"],
+  ["nome", "Colocou o nome"],
+  ["quiz", "Terminou o quiz"],
+  ["oferta", "Viu a oferta"],
+  ["checkout", "Abriu o checkout"],
+  ["pix", "Gerou o pagamento"],
+];
+
+function Funnel({ password, days, paid }: { password: string; days: number; paid: number }) {
+  const [data, setData] = useState<FunnelData>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    setData(undefined);
+    setError("");
+    void fetch(`/api/evento?dias=${days}`, {
+      headers: { "x-admin-senha": encodeURIComponent(password) },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const body = (await response.json()) as FunnelData;
+        if (alive) setData(body);
+      })
+      .catch(() => alive && setError("Não foi possível ler o funil."));
+    return () => {
+      alive = false;
+    };
+  }, [password, days]);
+
+  if (error) return <p className="text-sm text-red-600">{error}</p>;
+  if (!data) return <p className="text-sm text-slate-500">Carregando…</p>;
+  const count = (step: Step, source?: string) =>
+    data.rows
+      .filter((row) => row.step === step && (!source || row.source === source))
+      .reduce((total, row) => total + row.count, 0);
+  const top = Math.max(1, ...STEP_NAMES.map(([step]) => count(step)));
+  const sources = [...new Set(data.rows.map((row) => row.source))];
+  const lines: [string, number, number | null][] = STEP_NAMES.map(([step, name], i) => [
+    name,
+    count(step),
+    i ? count(STEP_NAMES[i - 1]![0]) : null,
+  ]);
+  lines.push(["Pagou (confirmado na Cakto)", paid, count("pix")]);
+
+  return (
+    <>
+      {!data.durable && (
+        <p className="rounded-xl bg-amber-100 p-3 text-sm">
+          Contagem temporária: pode zerar. Para guardar o histórico, ligue o banco Upstash Redis na
+          Vercel.
+        </p>
+      )}
+      <section className={card + " space-y-3"}>
+        {lines.map(([name, value, before]) => (
+          <div key={name}>
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="font-semibold">{name}</span>
+              <span>
+                <b>{value}</b>
+                {before ? (
+                  <span className="text-slate-500">
+                    {" "}
+                    · {Math.round((value / before) * 100)}% da anterior
+                  </span>
+                ) : null}
+              </span>
+            </div>
+            <div className="mt-1 h-3 rounded-full bg-slate-100">
+              <div
+                className="h-3 rounded-full bg-blue-600"
+                style={{ width: `${Math.min(100, (value / Math.max(top, paid)) * 100)}%` }}
+              />
+            </div>
+          </div>
+        ))}
+        <p className="text-sm text-slate-500">
+          Viram desconto ao voltar: {count("desconto")} · Viram upsell: {count("upsell")}
+        </p>
+      </section>
+      <section className={card}>
+        <h2 className="mb-3 font-bold">Por origem do anúncio</h2>
+        <Table
+          head={["Origem", "Entraram", "Oferta", "Checkout", "Pagamento gerado"]}
+          rows={sources.map((source) => [
+            source,
+            [
+              source,
+              count("pressel", source),
+              count("oferta", source),
+              count("checkout", source),
+              count("pix", source),
+            ],
+          ])}
+        />
+      </section>
+    </>
+  );
 }
 
 function Stat(props: {
@@ -570,6 +674,10 @@ function AdminPage() {
                 <Orders orders={current.slice(0, 5)} />
               </section>
             </>
+          )}
+
+          {data && shown === "funil" && (
+            <Funnel password={password} days={days} paid={paid.length} />
           )}
 
           {data && shown === "pedidos" && (

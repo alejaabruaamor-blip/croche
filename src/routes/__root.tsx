@@ -12,7 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { captureUtm, startPixel, startPresence } from "../lib/tracking";
+import { captureUtm, startPixel, startPresence, step } from "../lib/tracking";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -136,6 +136,8 @@ function RootComponent() {
     // O painel é do dono: não entra nas métricas.
     if (path === "/admin") return;
     captureUtm();
+    const etapa = { "/": "pressel", "/oferta": "oferta", "/checkout": "checkout" }[path];
+    if (etapa) step(etapa);
     void fetch("/api/pagamentos")
       .then((response) => response.json() as Promise<{ pixelId?: string | null }>)
       .then((config) => config.pixelId && startPixel(config.pixelId))

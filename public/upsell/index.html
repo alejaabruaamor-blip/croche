@@ -57,4 +57,5 @@ let visitante="";try{visitante=localStorage.getItem("visitante-croche")||"";if(!
 const avisar=()=>{if(document.visibilityState==="visible")fetch("/api/online",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:visitante,page:"upsell"}),keepalive:true}).catch(()=>{})};
 avisar();setInterval(avisar,45000);document.addEventListener("visibilitychange",avisar);
 </script><script src="/back-redirect.js?v=2" data-to="/volta/colecao.html" data-comprado="pedido-negocio"></script>
+<script>(function(){try{const d=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),k="etapa:upsell";if(localStorage.getItem(k)===d)return;localStorage.setItem(k,d);let s;try{s=JSON.parse(localStorage.getItem("utm-croche")||"{}").utm_source}catch(e){}fetch("/api/evento",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({step:"upsell",source:s}),keepalive:true}).catch(()=>{})}catch(e){}})()</script>
 </body></html>

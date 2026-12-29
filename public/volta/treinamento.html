@@ -18,4 +18,5 @@ h2{font-size:1.15rem;margin-bottom:12px}ul{list-style:none}li{position:relative;
 <p class="safe">Pagamento único no Pix ou cartão. O acesso aparece na tela depois que o pagamento é confirmado.</p>
 <a class="no" href="/checkout">Não, obrigado. Quero só a minha compra.</a></main>
 <div class="bar"><a class="go" href="/checkout?plano=negocio&oferta=volta">QUERO O TREINAMENTO · R$ 19,99</a></div>
-<script src="/volta/volta.js?v=2" data-plan="negocio" data-normal="/checkout?plano=negocio" data-page="upsell" data-value="19.99"></script></body></html>
+<script src="/volta/volta.js?v=2" data-plan="negocio" data-normal="/checkout?plano=negocio" data-page="upsell" data-value="19.99"></script><script>(function(){try{const d=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),k="etapa:desconto";if(localStorage.getItem(k)===d)return;localStorage.setItem(k,d);let s;try{s=JSON.parse(localStorage.getItem("utm-croche")||"{}").utm_source}catch(e){}fetch("/api/evento",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({step:"desconto",source:s}),keepalive:true}).catch(()=>{})}catch(e){}})()</script>
+</body></html>

@@ -128,3 +128,21 @@ export function startPresence(path: string) {
     document.removeEventListener("visibilitychange", send);
   };
 }
+
+/** Conta uma etapa do funil, uma vez por pessoa a cada dia. */
+export function step(name: string) {
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  try {
+    const key = `etapa:${name}`;
+    if (localStorage.getItem(key) === day) return;
+    localStorage.setItem(key, day);
+  } catch {
+    return; // sem armazenamento contaria a mesma pessoa várias vezes
+  }
+  void fetch("/api/evento", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ step: name, source: savedUtm()["utm_source"] }),
+    keepalive: true,
+  }).catch(() => undefined);
+}

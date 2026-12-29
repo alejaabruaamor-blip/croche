@@ -15,6 +15,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OfertaRouteImport } from './routes/oferta'
 import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
+import { Route as ApiEventoRouteImport } from './routes/api/evento'
 import { Route as ApiOnlineRouteImport } from './routes/api/online'
 import { Route as ApiPagamentosRouteImport } from './routes/api/pagamentos'
 
@@ -48,6 +49,11 @@ const ApiAdminRoute = ApiAdminRouteImport.update({
   path: '/api/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEventoRoute = ApiEventoRouteImport.update({
+  id: '/api/evento',
+  path: '/api/evento',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOnlineRoute = ApiOnlineRouteImport.update({
   id: '/api/online',
   path: '/api/online',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin': typeof ApiAdminRoute
+  '/api/evento': typeof ApiEventoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin': typeof ApiAdminRoute
+  '/api/evento': typeof ApiEventoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin': typeof ApiAdminRoute
+  '/api/evento': typeof ApiEventoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/oferta'
     | '/api/acesso'
     | '/api/admin'
+    | '/api/evento'
     | '/api/online'
     | '/api/pagamentos'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/oferta'
     | '/api/acesso'
     | '/api/admin'
+    | '/api/evento'
     | '/api/online'
     | '/api/pagamentos'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/oferta'
     | '/api/acesso'
     | '/api/admin'
+    | '/api/evento'
     | '/api/online'
     | '/api/pagamentos'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   OfertaRoute: typeof OfertaRoute
   ApiAcessoRoute: typeof ApiAcessoRoute
   ApiAdminRoute: typeof ApiAdminRoute
+  ApiEventoRoute: typeof ApiEventoRoute
   ApiOnlineRoute: typeof ApiOnlineRoute
   ApiPagamentosRoute: typeof ApiPagamentosRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/evento': {
+      id: '/api/evento'
+      path: '/api/evento'
+      fullPath: '/api/evento'
+      preLoaderRoute: typeof ApiEventoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/online': {
       id: '/api/online'
       path: '/api/online'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   OfertaRoute: OfertaRoute,
   ApiAcessoRoute: ApiAcessoRoute,
   ApiAdminRoute: ApiAdminRoute,
+  ApiEventoRoute: ApiEventoRoute,
   ApiOnlineRoute: ApiOnlineRoute,
   ApiPagamentosRoute: ApiPagamentosRoute,
 }

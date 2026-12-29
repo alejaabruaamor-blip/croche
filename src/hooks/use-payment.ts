@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isUpsell, type BumpId, type OrderView, type PlanId } from "@/lib/catalog";
-import { savedUtm } from "@/lib/tracking";
+import { savedUtm, step } from "@/lib/tracking";
 
 export type Buyer = {
   name: string;
@@ -191,6 +191,7 @@ export function usePayment(plan: PlanId) {
             }),
           }),
         );
+        step("pix");
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Não foi possível concluir.");
       } finally {

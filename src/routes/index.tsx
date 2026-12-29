@@ -1,4 +1,4 @@
-import { track } from "@/lib/tracking";
+import { track, step as countStep } from "@/lib/tracking";
 import { NAME_KEY } from "@/lib/catalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -51,6 +51,10 @@ function Index() {
   }, []);
   const question = quizQuestions[step];
   const result = getQuizResult(answers);
+  const finished = started && !question;
+  useEffect(() => {
+    if (finished) countStep("quiz");
+  }, [finished]);
   return (
     <main className="crochet-quiz" data-testid={ready ? "quiz-ready" : "quiz-loading"}>
       <header className="quiz-header">
@@ -108,6 +112,7 @@ function Index() {
                 setStarted(true);
                 window.scrollTo(0, 0);
                 track("Lead");
+                countStep("nome");
               }}
             >
               <span className="quiz-eyebrow">PARA QUEM JÁ FAZ PONTO BAIXO</span>
@@ -167,12 +172,7 @@ function Index() {
                   ["07", "Retratos de casal, bebê, cachorro e avó em crochê"],
                   ["04", "Foto de um cachorro no celular e o retrato dele em crochê"],
                 ].map(([file, alt]) => (
-                  <img
-                    key={file}
-                    src={`/images/pressel/${file}.webp`}
-                    alt={alt}
-                    loading="lazy"
-                  />
+                  <img key={file} src={`/images/pressel/${file}.webp`} alt={alt} loading="lazy" />
                 ))}
               </div>
               <p className="quiz-gallery-note">Imagens ilustrativas.</p>
