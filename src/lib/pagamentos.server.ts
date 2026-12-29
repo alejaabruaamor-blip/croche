@@ -15,6 +15,7 @@ import {
   type PlanId,
 } from "./catalog";
 import { accessUrl } from "./entrega.server";
+import { sendPurchase } from "./meta.server";
 
 export const API = "https://api.cakto.com.br/public_api";
 /**
@@ -307,6 +308,8 @@ export async function readPayment(request: Request) {
       status: string;
       baseAmount?: string;
       product?: { id?: string };
+      paidAt?: string | null;
+      customer?: { email?: string; phone?: string };
     };
     // Só libera se o produto e o valor na Cakto forem os do pedido.
     const matches =
@@ -317,9 +320,63 @@ export async function readPayment(request: Request) {
       console.error("Pedido não confere", reference.id);
       return json(view(config, reference, "pending"));
     }
+    if (order.status === "paid") {
+      await sendPurchase(
+        {
+          id: reference.id,
+          cents: totalCents(reference.bumps, reference.plan ?? "completo", reference.off),
+          paidAt: order.paidAt,
+          email: order.customer?.email,
+          phone: order.customer?.phone,
+        },
+        request,
+      );
+    }
     return json(view(config, reference, mapStatus(order.status)));
   } catch (error) {
     console.error(error);
     return json({ error: "Não foi possível consultar o pedido." }, 502);
+  }
+}
+
+/**
+ * Aviso de compra aprovada da Cakto, para contar a venda de quem fechou a página.
+ * O corpo só indica QUAL pedido olhar: status, produto e valor vêm da API da Cakto.
+ */
+export async function handleWebhook(request: Request) {
+  const config = readConfig();
+  const body = z
+    .object({ data: z.object({ id: z.uuid() }) })
+    .safeParse(await request.json().catch(() => null));
+  if (!config || !body.success) return json({ ok: false }, 400);
+  try {
+    const response = await fetch(`${API}/orders/${body.data.data.id}/`, {
+      headers: { authorization: `Bearer ${await accessToken(config)}` },
+    });
+    if (response.status === 404) return json({ ok: false }, 404);
+    if (!response.ok) throw new Error(`Consulta do pedido falhou (${response.status})`);
+    const order = (await response.json()) as {
+      id: string;
+      status: string;
+      baseAmount?: string;
+      paidAt?: string | null;
+      product?: { id?: string };
+      customer?: { email?: string; phone?: string };
+    };
+    // A conta tem outros produtos: só os deste site contam.
+    const ours = Object.values(CAKTO).some((item) => item.productId === order.product?.id);
+    if (ours && order.status === "paid") {
+      await sendPurchase({
+        id: order.id,
+        cents: Math.round(Number(order.baseAmount) * 100),
+        paidAt: order.paidAt,
+        email: order.customer?.email,
+        phone: order.customer?.phone,
+      });
+    }
+    return json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    return json({ ok: false }, 502);
   }
 }

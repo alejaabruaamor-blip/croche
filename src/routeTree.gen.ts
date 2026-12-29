@@ -18,6 +18,7 @@ import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiEventoRouteImport } from './routes/api/evento'
 import { Route as ApiOnlineRouteImport } from './routes/api/online'
 import { Route as ApiPagamentosRouteImport } from './routes/api/pagamentos'
+import { Route as ApiWebhookRouteImport } from './routes/api/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,11 @@ const ApiPagamentosRoute = ApiPagamentosRouteImport.update({
   path: '/api/pagamentos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebhookRoute = ApiWebhookRouteImport.update({
+  id: '/api/webhook',
+  path: '/api/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/api/evento': typeof ApiEventoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
+  '/api/webhook': typeof ApiWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/api/evento': typeof ApiEventoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
+  '/api/webhook': typeof ApiWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/api/evento': typeof ApiEventoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
+  '/api/webhook': typeof ApiWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/api/evento'
     | '/api/online'
     | '/api/pagamentos'
+    | '/api/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/api/evento'
     | '/api/online'
     | '/api/pagamentos'
+    | '/api/webhook'
   id:
     | '__root__'
     | '/'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/api/evento'
     | '/api/online'
     | '/api/pagamentos'
+    | '/api/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   ApiEventoRoute: typeof ApiEventoRoute
   ApiOnlineRoute: typeof ApiOnlineRoute
   ApiPagamentosRoute: typeof ApiPagamentosRoute
+  ApiWebhookRoute: typeof ApiWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPagamentosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/webhook': {
+      id: '/api/webhook'
+      path: '/api/webhook'
+      fullPath: '/api/webhook'
+      preLoaderRoute: typeof ApiWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEventoRoute: ApiEventoRoute,
   ApiOnlineRoute: ApiOnlineRoute,
   ApiPagamentosRoute: ApiPagamentosRoute,
+  ApiWebhookRoute: ApiWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

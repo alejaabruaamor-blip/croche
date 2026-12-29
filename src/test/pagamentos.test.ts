@@ -168,3 +168,32 @@ describe("pagamentos Cakto", () => {
     expect(sent).toHaveLength(0);
   });
 });
+
+describe("venda enviada à Meta", () => {
+  it("envia só o pedido pago, com o número do pedido e sem e-mail aberto", async () => {
+    vi.stubEnv("META_PIXEL_ID", "123456789");
+    vi.stubEnv("META_CAPI_TOKEN", "token-de-teste");
+    const events: string[] = [];
+    vi.stubGlobal("fetch", (input: string | URL | Request, init: RequestInit = {}) => {
+      if (String(input).startsWith("https://graph.facebook.com/")) {
+        events.push(String(init.body));
+        return Promise.resolve(new Response("{}", { status: 200 }));
+      }
+      return fakeFetch(input, init);
+    });
+    const ref = makeReference("segredo", { id: "venda-meta", method: "pix", bumps: [] });
+    await status(ref);
+    expect(events).toHaveLength(0);
+    order = {
+      ...order,
+      status: "paid",
+      ...{ paidAt: new Date().toISOString(), customer: { email: "Cliente@Example.com" } },
+    };
+    await status(ref);
+    await status(ref);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toContain('"event_id":"venda-meta"');
+    expect(events[0]).toContain('"value":29.9');
+    expect(events[0]?.toLowerCase()).not.toContain("cliente@example.com");
+  });
+});
