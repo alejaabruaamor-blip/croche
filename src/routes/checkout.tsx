@@ -162,6 +162,7 @@ function CheckoutPage() {
 
         <img
           src="/banner-checkout.webp"
+          fetchPriority="high"
           alt="Aprenda hoje como transformar foto em desenho de crochê. Pagamento seguro."
           width={1400}
           height={467}
@@ -185,6 +186,7 @@ function CheckoutPage() {
                 </div>
                 <img
                   src="/capa-produto.jpg"
+                  decoding="async"
                   alt="Retrato em crochê emoldurado"
                   width={80}
                   height={80}

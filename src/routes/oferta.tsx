@@ -5,6 +5,8 @@ import { offerHtml } from "@/offer-content";
 
 export const Route = createFileRoute("/oferta")({
   head: () => ({
+    // Vídeo e fotos da oferta vêm deste endereço.
+    links: [{ rel: "preconnect", href: "https://applefy.b-cdn.net" }],
     meta: [
       { title: "Kit Pintura em Crochê: da sua foto ao gráfico, ponto por ponto" },
       {
