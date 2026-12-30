@@ -3,7 +3,8 @@
 (function () {
   var me = document.currentScript;
   window.backRedirect = function (to, bought) {
-    var key = "voltar:" + location.pathname;
+    // A chave inclui o destino: cada oferta aparece uma vez, mesmo nos vários checkouts.
+    var key = "voltar:" + location.pathname + ":" + to;
     try {
       if (sessionStorage.getItem(key)) return function () {};
       // Não oferece o que a pessoa já comprou.

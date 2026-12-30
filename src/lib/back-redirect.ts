@@ -18,7 +18,7 @@ export function useBackRedirect(to: string, bought: string) {
     if (window.backRedirect) start();
     else {
       const script = document.createElement("script");
-      script.src = "/back-redirect.js?v=2";
+      script.src = "/back-redirect.js?v=3";
       script.onload = start;
       document.head.appendChild(script);
     }

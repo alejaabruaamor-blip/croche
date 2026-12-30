@@ -87,11 +87,15 @@ function CheckoutPage() {
     (!off || payment.order.status === "paid" || payment.order.totalCents === price)
       ? payment.order
       : null;
-  // Quem sai do checkout de R$ 29,90 sem gerar pagamento vê o desconto.
-  useBackRedirect(
-    plan === "completo" && !off && !payment.order ? "/volta/completo.html" : "",
-    "pedido-croche",
-  );
+  // Quem sai do checkout sem gerar pagamento vê o desconto da oferta.
+  const back = {
+    essencial: ["/volta/completo.html", "pedido-croche"],
+    completo: ["/volta/completo.html", "pedido-croche"],
+    colecao: ["/volta/colecao.html", "pedido-colecao"],
+    negocio: ["/volta/treinamento.html", "pedido-negocio"],
+  }[plan] as [string, string];
+  // Quem já veio da página de desconto não volta para ela.
+  useBackRedirect(!wantsOff && !payment.order ? back[0] : "", back[1]);
   const showOrderBumps = isValidEmail(email) && isValidPhone(phone);
   const total = totalCents(selectedBumps, plan, off);
   const buyer = { name, email, phone, cpf, plan, bumps: off ? [] : selectedBumps, off };

@@ -1,4 +1,5 @@
 import { track, step as countStep } from "@/lib/tracking";
+import { useBackRedirect } from "@/lib/back-redirect";
 import { NAME_KEY } from "@/lib/catalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -38,6 +39,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  // Quem toca em "voltar" já na entrada vê o acesso completo com desconto.
+  useBackRedirect("/volta/completo.html", "pedido-croche");
+
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [ready, setReady] = useState(false);
