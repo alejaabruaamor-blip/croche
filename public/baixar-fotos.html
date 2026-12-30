@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Baixar fotos e vídeo</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:0 auto;padding:16px}button{width:100%;padding:18px;border:0;border-radius:12px;background:#2f7d5b;color:#fff;font-size:18px;font-weight:800}li{margin:10px 0;word-break:break-all}</style>
+</head>
+<body>
+<h1>Baixar fotos e vídeo da oferta</h1>
+<button id="tudo">BAIXAR TUDO (.zip)</button>
+<p id="status" role="status"></p>
+<ol id="lista"></ol>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const urls = [
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794088508206-Retrato-em-Croche---VSL-final-com-mockup---1.2x.mp4",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607576704-c-bebe.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607304346-c-avos.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607584269-c-beijaflor.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607587574-c-cachorro-caramelo.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607591520-c-gato-laranja.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607595067-c-lar.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607599478-c-mandala.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607603748-c-theo.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607355593-foto2.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607356972-grafico2.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607358132-quadro.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607389744-manta-bebe.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607371189-almofada-gato.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607373885-bolsa-girassol.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607392375-quadro-familia.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607381684-fe.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607387014-jogo-americano.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607377821-capa-caderno.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607393518-tapete-pet.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794607526630-download.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794089217513-01---Encomenda-Pronta.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794089219514-02---Acabamento-e-Moldura.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794089768441-03---96-Graficos-Prontos.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794089774293-04---Guia-Passo-a-Passo-com-Fotos.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794089779621-05---Aulas-em-Video.webp",
+ "https://applefy.b-cdn.net/00000000-0000-0000-0000-000000000001/retratoemcroche/1794089186451-06---Retrato-em-Croche---Caixa-tablet-e-iPhone---1x1.webp"
+];
+const nome = (u) => u.split("/").pop();
+const status = document.getElementById("status");
+document.getElementById("lista").innerHTML = urls.map((u) => `<li><a href="${u}" target="_blank" rel="noreferrer">${nome(u)}</a></li>`).join("");
+document.getElementById("tudo").onclick = async (event) => {
+  const botao = event.target;
+  botao.disabled = true;
+  const zip = new JSZip();
+  const falhas = [];
+  for (const [i, u] of urls.entries()) {
+    status.textContent = `Baixando ${i + 1} de ${urls.length}...`;
+    try {
+      const r = await fetch(u, { cache: "reload" });
+      if (!r.ok) throw new Error(r.status);
+      zip.file(nome(u), await r.blob());
+    } catch (e) {
+      falhas.push(nome(u));
+    }
+  }
+  botao.disabled = false;
+  if (falhas.length === urls.length) {
+    status.textContent = "O servidor não deixou baixar de uma vez. Abra cada link abaixo e salve.";
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
+  link.download = "fotos-da-oferta.zip";
+  link.textContent = "Se não baixou sozinho, toque aqui";
+  link.click();
+  status.textContent = falhas.length ? `Faltaram ${falhas.length}: ${falhas.join(", ")}. ` : "Pronto, tudo no arquivo. ";
+  status.append(link);
+};
+</script>
+</body>
+</html>
