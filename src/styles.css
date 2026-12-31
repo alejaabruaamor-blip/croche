@@ -912,3 +912,20 @@ html { scroll-behavior: smooth; }
 @media(max-width: 760px) { .quiz-header { padding: 20px 22px; } .quiz-brand { font-size: 20px; } .quiz-header-note { display: none; } .quiz-layout { margin: 25px auto 0; grid-template-columns: minmax(0,1fr); gap: 24px; max-width: 520px; padding: 0 22px; } .quiz-inspiration { height: 165px; border-radius: 18px; } .quiz-inspiration img { object-position: center 40%; } .quiz-photo-caption { padding: 24px 20px; inset: 0; background: linear-gradient(90deg,rgba(15,35,26,.88),transparent); display: flex; flex-direction: column; justify-content: center; } .quiz-photo-caption h2 { font-size: 24px; margin-top: 10px; } .quiz-photo-caption span { font-size: 8px; letter-spacing: 1px; } .quiz-card h1 { font-size: 30px; } .quiz-progress { margin-bottom: 25px; } .quiz-option { padding: 14px 12px; gap: 9px; } .quiz-description { margin-bottom: 20px; } .quiz-footer { padding: 20px; } .is-intro .quiz-inspiration { position: relative; top: 0; height: 240px; } }
 .lp a:focus-visible, .lp button:focus-visible, .lp summary:focus-visible { outline: 3px solid var(--lp-accent); outline-offset: 5px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; } }
+
+/* Ajustes para celular: a pressel mostra o nome e o botão sem precisar rolar. */
+@media (max-width: 480px) {
+  .crochet-quiz .quiz-header { padding: 10px 16px; }
+  .crochet-quiz .quiz-layout { margin-top: 10px; gap: 12px; padding: 0 16px; }
+  .crochet-quiz .is-intro .quiz-inspiration { height: clamp(150px, 27svh, 250px); }
+  .crochet-quiz .is-intro .quiz-inspiration img { object-position: center 30%; }
+  .crochet-quiz .quiz-intro h1 { font-size: clamp(23px, 6.8vw, 29px); margin: 6px 0; }
+  .crochet-quiz .quiz-intro .quiz-description { font-size: 14px; line-height: 1.45; margin-bottom: 10px; }
+  .crochet-quiz .quiz-intro .quiz-name-label { margin-bottom: 6px; }
+  .crochet-quiz .quiz-intro .quiz-name-input { padding: 12px 14px; }
+  .crochet-quiz .quiz-intro .quiz-next { margin-top: 10px; padding: 15px 14px; }
+  .crochet-quiz .quiz-progress { margin: 8px 0 16px; }
+  .crochet-quiz .quiz-option { padding: 11px 12px; }
+  .lp.lp .nm-hero { padding-top: 1.4rem; }
+  .lp.lp .nm-hero h1 { font-size: clamp(1.75rem, 8vw, 2.25rem); }
+}
