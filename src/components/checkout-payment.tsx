@@ -101,6 +101,62 @@ export function CardForm({
   );
 }
 
+const WAIT_SECONDS = 8;
+
+/** Depois do pagamento aprovado, leva à oferta seguinte uma vez por pedido. */
+function useUpsellRedirect(order: OrderView) {
+  const to =
+    order.status !== "paid"
+      ? ""
+      : !isUpsell(order.plan)
+        ? "/upsell/index.html"
+        : order.plan === "colecao"
+          ? "/upsell2/index.html"
+          : "";
+  const key = `foi-upsell:${order.id}`;
+  const [seconds, setSeconds] = useState<number | null>(null);
+
+  const done = () => {
+    try {
+      localStorage.setItem(key, "1");
+    } catch {
+      // armazenamento bloqueado
+    }
+  };
+
+  useEffect(() => {
+    if (!to) return;
+    try {
+      // Quem volta para pegar o acesso não é levado de novo.
+      if (localStorage.getItem(key)) return;
+    } catch {
+      return;
+    }
+    setSeconds(WAIT_SECONDS);
+  }, [to, key]);
+
+  useEffect(() => {
+    if (seconds === null) return;
+    if (seconds <= 0) {
+      done();
+      window.location.assign(to);
+      return;
+    }
+    const timer = window.setTimeout(() => setSeconds(seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+    // O checkout redesenha a cada segundo: o temporizador só reinicia quando a contagem muda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seconds, to]);
+
+  return {
+    seconds,
+    cancel: () => {
+      done();
+      setSeconds(null);
+    },
+  };
+}
+
 const MESSAGES: Record<Exclude<OrderView["status"], "pending" | "paid">, [string, string]> = {
   rejected: ["Pagamento recusado", "Confira os dados, use outro cartão ou pague com Pix."],
   cancelled: ["Pagamento expirado ou cancelado", "Gere uma nova cobrança."],
@@ -116,6 +172,8 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
     if (pixCode)
       void QRCode.toDataURL(pixCode, { width: 448, margin: 1 }).then(setQr, () => setQr(""));
   }, [pixCode]);
+
+  const redirect = useUpsellRedirect(order);
 
   const [title, text] =
     order.status === "paid"
@@ -166,6 +224,14 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
           Acessar: {link.title}
         </a>
       ))}
+      {redirect.seconds !== null && (
+        <div className="rounded-xl bg-[#fff4d6] p-3 text-sm font-bold text-[#493326]">
+          <p>Em {redirect.seconds}s você vai ver uma oferta especial. Seu acesso fica salvo.</p>
+          <button type="button" onClick={redirect.cancel} className="mt-1 underline">
+            Ficar nesta página
+          </button>
+        </div>
+      )}
       {order.status === "paid" && !isUpsell(order.plan) && (
         <a
           href="/upsell/index.html"
