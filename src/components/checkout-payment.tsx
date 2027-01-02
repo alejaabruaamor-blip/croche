@@ -101,7 +101,7 @@ export function CardForm({
   );
 }
 
-const WAIT_SECONDS = 8;
+const WAIT_SECONDS = 2;
 
 /** Depois do pagamento aprovado, leva à oferta seguinte uma vez por pedido. */
 function useUpsellRedirect(order: OrderView) {
