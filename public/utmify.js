@@ -8,4 +8,13 @@
   script.defer = true;
   script.src = "https://cdn.utmify.com.br/scripts/pixel/pixel.js";
   document.head.appendChild(script);
+
+  // Script de UTMs: mantém a origem do anúncio nos links entre as páginas.
+  var utms = document.createElement("script");
+  utms.async = true;
+  utms.defer = true;
+  utms.src = "https://cdn.utmify.com.br/scripts/utms/latest.js";
+  utms.setAttribute("data-utmify-prevent-xcod-sck", "");
+  utms.setAttribute("data-utmify-prevent-subids", "");
+  document.head.appendChild(utms);
 })();
