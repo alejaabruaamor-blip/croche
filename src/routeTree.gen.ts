@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as MeuAcessoRouteImport } from './routes/meu-acesso'
 import { Route as OfertaRouteImport } from './routes/oferta'
 import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiEventoRouteImport } from './routes/api/evento'
+import { Route as ApiMeuAcessoRouteImport } from './routes/api/meu-acesso'
 import { Route as ApiOnlineRouteImport } from './routes/api/online'
 import { Route as ApiPagamentosRouteImport } from './routes/api/pagamentos'
 import { Route as ApiWebhookRouteImport } from './routes/api/webhook'
@@ -33,6 +35,11 @@ const AdminRoute = AdminRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeuAcessoRoute = MeuAcessoRouteImport.update({
+  id: '/meu-acesso',
+  path: '/meu-acesso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OfertaRoute = OfertaRouteImport.update({
@@ -55,6 +62,11 @@ const ApiEventoRoute = ApiEventoRouteImport.update({
   path: '/api/evento',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMeuAcessoRoute = ApiMeuAcessoRouteImport.update({
+  id: '/api/meu-acesso',
+  path: '/api/meu-acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOnlineRoute = ApiOnlineRouteImport.update({
   id: '/api/online',
   path: '/api/online',
@@ -75,10 +87,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
+  '/meu-acesso': typeof MeuAcessoRoute
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/evento': typeof ApiEventoRoute
+  '/api/meu-acesso': typeof ApiMeuAcessoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
   '/api/webhook': typeof ApiWebhookRoute
@@ -87,10 +101,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
+  '/meu-acesso': typeof MeuAcessoRoute
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/evento': typeof ApiEventoRoute
+  '/api/meu-acesso': typeof ApiMeuAcessoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
   '/api/webhook': typeof ApiWebhookRoute
@@ -100,10 +116,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
+  '/meu-acesso': typeof MeuAcessoRoute
   '/oferta': typeof OfertaRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/evento': typeof ApiEventoRoute
+  '/api/meu-acesso': typeof ApiMeuAcessoRoute
   '/api/online': typeof ApiOnlineRoute
   '/api/pagamentos': typeof ApiPagamentosRoute
   '/api/webhook': typeof ApiWebhookRoute
@@ -114,10 +132,12 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/checkout'
+    | '/meu-acesso'
     | '/oferta'
     | '/api/acesso'
     | '/api/admin'
     | '/api/evento'
+    | '/api/meu-acesso'
     | '/api/online'
     | '/api/pagamentos'
     | '/api/webhook'
@@ -126,10 +146,12 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/checkout'
+    | '/meu-acesso'
     | '/oferta'
     | '/api/acesso'
     | '/api/admin'
     | '/api/evento'
+    | '/api/meu-acesso'
     | '/api/online'
     | '/api/pagamentos'
     | '/api/webhook'
@@ -138,10 +160,12 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/checkout'
+    | '/meu-acesso'
     | '/oferta'
     | '/api/acesso'
     | '/api/admin'
     | '/api/evento'
+    | '/api/meu-acesso'
     | '/api/online'
     | '/api/pagamentos'
     | '/api/webhook'
@@ -151,10 +175,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CheckoutRoute: typeof CheckoutRoute
+  MeuAcessoRoute: typeof MeuAcessoRoute
   OfertaRoute: typeof OfertaRoute
   ApiAcessoRoute: typeof ApiAcessoRoute
   ApiAdminRoute: typeof ApiAdminRoute
   ApiEventoRoute: typeof ApiEventoRoute
+  ApiMeuAcessoRoute: typeof ApiMeuAcessoRoute
   ApiOnlineRoute: typeof ApiOnlineRoute
   ApiPagamentosRoute: typeof ApiPagamentosRoute
   ApiWebhookRoute: typeof ApiWebhookRoute
@@ -181,6 +207,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meu-acesso': {
+      id: '/meu-acesso'
+      path: '/meu-acesso'
+      fullPath: '/meu-acesso'
+      preLoaderRoute: typeof MeuAcessoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oferta': {
@@ -211,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEventoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/meu-acesso': {
+      id: '/api/meu-acesso'
+      path: '/api/meu-acesso'
+      fullPath: '/api/meu-acesso'
+      preLoaderRoute: typeof ApiMeuAcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/online': {
       id: '/api/online'
       path: '/api/online'
@@ -239,10 +279,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CheckoutRoute: CheckoutRoute,
+  MeuAcessoRoute: MeuAcessoRoute,
   OfertaRoute: OfertaRoute,
   ApiAcessoRoute: ApiAcessoRoute,
   ApiAdminRoute: ApiAdminRoute,
   ApiEventoRoute: ApiEventoRoute,
+  ApiMeuAcessoRoute: ApiMeuAcessoRoute,
   ApiOnlineRoute: ApiOnlineRoute,
   ApiPagamentosRoute: ApiPagamentosRoute,
   ApiWebhookRoute: ApiWebhookRoute,

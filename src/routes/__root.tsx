@@ -136,8 +136,8 @@ function RootComponent() {
   const path = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
-    // O painel é do dono: não entra nas métricas.
-    if (path === "/admin") return;
+    // O painel é do dono e a área de acesso pede CPF: sem métricas nem scripts de fora.
+    if (path === "/admin" || path === "/meu-acesso") return;
     captureUtm();
     if (!document.querySelector('script[src="/utmify.js"]')) {
       const utmify = document.createElement("script");
