@@ -37,6 +37,9 @@ describe("painel", () => {
     const urls: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       urls.push(url);
+      if (url.endsWith("/balance/")) {
+        return Response.json({ available: "10.00", pending: "5.50", reserved: "0.00" });
+      }
       if (url.includes("/token/")) {
         return Response.json({ access_token: "t", expires_in: 3600 });
       }
@@ -49,6 +52,8 @@ describe("painel", () => {
                 id: "p1",
                 status: "paid",
                 baseAmount: "39.89",
+                fees: "2.49",
+                commissions: [{ type: "producer", commissionValue: 37.4 }],
                 paymentMethod: "pix",
                 createdAt: "2026-12-27T10:00:00Z",
                 customer: { name: "Ana", email: "a@b.com", phone: "5511999999999" },
@@ -63,7 +68,14 @@ describe("painel", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     const body = (await response.json()) as { orders: Record<string, unknown>[] };
     expect(body.orders).toHaveLength(1);
-    expect(body.orders[0]).toMatchObject({ cents: 3989, bumps: 1, source: "facebook" });
+    expect(body.orders[0]).toMatchObject({
+      cents: 3989,
+      fee: 249,
+      net: 3740,
+      bumps: 1,
+      source: "facebook",
+    });
+    expect(body).toMatchObject({ balance: { available: 1000, pending: 550, reserved: 0 } });
     expect(
       urls.filter((url) => url.includes("/orders/")).every((u) => u.includes("product=")),
     ).toBe(true);

@@ -31,6 +31,9 @@ type CaktoOrder = {
   id: string;
   status: string;
   baseAmount?: string;
+  fees?: string | null;
+  commissions?: { type?: string; commissionValue?: number | string }[];
+  releaseDate?: string | null;
   paymentMethod?: string;
   createdAt: string;
   customer?: { name?: string; email?: string; phone?: string };
@@ -42,7 +45,14 @@ export type AdminOrder = {
   id: string;
   status: ReturnType<typeof mapStatus>;
   method: string;
+  /** Valor da venda (bruto), taxa da Cakto e o que sobra para você. */
   cents: number;
+  fee: number;
+  net: number;
+  /** Quando o dinheiro libera para saque. */
+  releaseAt: string;
+  /** Pago, mas com reembolso ou contestação em aberto. */
+  dispute: boolean;
   createdAt: string;
   plan: PlanId;
   bumps: number;
@@ -53,7 +63,11 @@ export type AdminOrder = {
   campaign: string;
 };
 
+/** Saldo da conta inteira na Cakto (inclui outros produtos). Em centavos. */
+export type Balance = { available: number; pending: number; reserved: number };
+
 export type AdminData = {
+  balance: Balance | null;
   /** Inclui o período anterior, para o painel comparar. */
   orders: AdminOrder[];
   /** Primeiro dia do período escolhido e dia de hoje (AAAA-MM-DD, Brasília). */
@@ -89,6 +103,35 @@ export function checkPassword(request: Request) {
   return null;
 }
 
+const toCents = (value: unknown) => Math.round(Number(value ?? 0) * 100) || 0;
+
+/** O líquido é a comissão de produtor informada pela Cakto; sem ela, valor menos taxa. */
+function money(order: CaktoOrder) {
+  const cents = toCents(order.baseAmount);
+  const fee = toCents(order.fees);
+  const producer = order.commissions?.find((item) => item.type === "producer");
+  const net = producer?.commissionValue != null ? toCents(producer.commissionValue) : cents - fee;
+  return { cents, fee, net };
+}
+
+/** O saldo é um extra: se falhar, o painel abre sem ele. */
+async function readBalance(authorization: string): Promise<Balance | null> {
+  try {
+    const response = await fetch(`${API}/balance/`, { headers: { authorization } });
+    if (!response.ok) throw new Error(`Saldo indisponível (${response.status})`);
+    const body = (await response.json()) as Record<string, unknown>;
+    if (body["available"] == null) return null;
+    return {
+      available: toCents(body["available"]),
+      pending: toCents(body["pending"]),
+      reserved: toCents(body["reserved"]),
+    };
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
 export async function readAdmin(request: Request) {
   const denied = checkPassword(request);
   if (denied) return denied;
@@ -118,12 +161,16 @@ export async function readAdmin(request: Request) {
         if (!response.ok) throw new Error(`Lista de pedidos falhou (${response.status})`);
         const body = (await response.json()) as { results: CaktoOrder[]; next?: string | null };
         for (const order of body.results) {
-          const cents = Math.round(Number(order.baseAmount ?? 0) * 100);
+          const { cents, fee, net } = money(order);
           orders.push({
             id: order.id,
             status: mapStatus(order.status),
             method: order.paymentMethod === "pix" ? "Pix" : "Cartão",
             cents,
+            fee,
+            net,
+            releaseAt: order.releaseDate ?? "",
+            dispute: order.status === "refund_requested" || order.status === "in_protest",
             createdAt: order.createdAt,
             plan,
             bumps: Math.max(
@@ -146,6 +193,7 @@ export async function readAdmin(request: Request) {
     }
     orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return json({
+      balance: await readBalance(authorization),
       orders,
       from: since(period),
       today: since(1),

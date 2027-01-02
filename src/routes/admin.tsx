@@ -68,6 +68,11 @@ const dayOf = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(iso));
 const brDay = (day: string) => day.split("-").reverse().join("/");
 const sum = (orders: AdminOrder[]) => orders.reduce((total, order) => total + order.cents, 0);
+const total = (orders: AdminOrder[], key: "net" | "fee") =>
+  orders.reduce((value, order) => value + order[key], 0);
+const percent = (part: number, whole: number) =>
+  whole ? `${Math.round((part / whole) * 100)}%` : "—";
+const AD_KEY = "admin-croche-anuncios";
 const isPaid = (order: AdminOrder) => order.status === "paid";
 const customers = (orders: AdminOrder[]) => new Set(orders.map((o) => o.email || o.id)).size;
 
@@ -331,6 +336,66 @@ function Chart({ orders, days }: { orders: AdminOrder[]; days: string[] }) {
   );
 }
 
+/** O gasto com anúncios não vem da Cakto: você digita e ele fica salvo neste aparelho. */
+function Profit({ period, gross, net }: { period: string; gross: number; net: number }) {
+  const key = `${AD_KEY}:${period}`;
+  const [typed, setTyped] = useState("");
+  useEffect(() => {
+    try {
+      setTyped(localStorage.getItem(key) ?? "");
+    } catch {
+      setTyped("");
+    }
+  }, [key]);
+  const text = typed.includes(",") ? typed.replace(/\./g, "").replace(",", ".") : typed;
+  const spent = Math.max(0, Math.round(Number(text) * 100) || 0);
+  return (
+    <section className={card + " space-y-3"}>
+      <h2 className="font-bold">Lucro depois dos anúncios</h2>
+      <label className="block text-sm font-semibold">
+        Quanto você gastou em anúncios neste período (R$)
+        <input
+          inputMode="decimal"
+          value={typed}
+          placeholder="0,00"
+          onChange={(event) => {
+            setTyped(event.target.value);
+            try {
+              localStorage.setItem(key, event.target.value);
+            } catch {
+              // armazenamento bloqueado: vale só enquanto a página está aberta
+            }
+          }}
+          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:max-w-xs"
+        />
+      </label>
+      {spent > 0 ? (
+        <Lines
+          lines={[
+            ["Lucro (líquido − anúncios)", formatBRL(net - spent)],
+            ["Retorno sobre o anúncio (bruto ÷ gasto)", `${(gross / spent).toFixed(2)}x`],
+          ]}
+        />
+      ) : (
+        <p className="text-sm text-slate-500">Digite o gasto para ver o lucro.</p>
+      )}
+    </section>
+  );
+}
+
+function Lines({ lines }: { lines: [string, string][] }) {
+  return (
+    <dl className="divide-y divide-slate-100 text-sm">
+      {lines.map(([name, value]) => (
+        <div key={name} className="flex justify-between gap-3 py-2">
+          <dt className="text-slate-600">{name}</dt>
+          <dd className="text-right font-bold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Table({ head, rows }: { head: string[]; rows: [string, ReactNode[]][] }) {
   if (!rows.length) return <p className="text-sm text-slate-500">Nada para mostrar no período.</p>;
   return (
@@ -379,7 +444,7 @@ function Contact({ order }: { order: AdminOrder }) {
 function Orders({ orders }: { orders: AdminOrder[] }) {
   return (
     <Table
-      head={["Cliente", "Produto", "Data", "Horário", "Valor", "Status", "Contato"]}
+      head={["Cliente", "Produto", "Data", "Horário", "Valor", "Líquido", "Status", "Contato"]}
       rows={orders.map((order) => {
         const date = new Date(order.createdAt);
         const [label, color] = STATUS[order.status];
@@ -398,8 +463,16 @@ function Orders({ orders }: { orders: AdminOrder[] }) {
               minute: "2-digit",
             }),
             `${formatBRL(order.cents)} · ${order.method}`,
+            isPaid(order) ? (
+              <span key="n">
+                <span className="block font-semibold">{formatBRL(order.net)}</span>
+                <span className="text-xs text-slate-500">taxa {formatBRL(order.fee)}</span>
+              </span>
+            ) : (
+              "—"
+            ),
             <span key="s" className={`rounded-full px-3 py-1 text-xs font-semibold ${color}`}>
-              {label}
+              {order.dispute ? "Reembolso pedido" : label}
             </span>,
             <Contact key="w" order={order} />,
           ],
@@ -510,6 +583,9 @@ function AdminPage() {
   const paidBefore = previous.filter(isPaid);
   const paidToday = current.filter((o) => isPaid(o) && dayOf(o.createdAt) === data?.today);
   const pending = current.filter((o) => o.status === "pending");
+  const front = paid.filter((o) => !isUpsell(o.plan));
+  const withStatus = (status: AdminOrder["status"]) => current.filter((o) => o.status === status);
+  const toRelease = paid.filter((o) => Date.parse(o.releaseAt) > Date.now());
 
   const term = search.trim().toLowerCase();
   const found = term
@@ -619,28 +695,59 @@ function AdminPage() {
             <>
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <Stat
-                  icon={ShoppingBag}
+                  icon={DollarSign}
                   color="bg-blue-100 text-blue-600"
-                  label="Vendas hoje"
-                  value={String(paidToday.length)}
+                  label="Faturamento bruto"
+                  value={formatBRL(sum(paid))}
                 >
-                  <p className="text-slate-500">{formatBRL(sum(paidToday))}</p>
+                  <Change now={sum(paid)} before={sum(paidBefore)} />
                 </Stat>
                 <Stat
-                  icon={Users}
-                  color="bg-violet-100 text-violet-600"
-                  label="Clientes"
-                  value={String(customers(paid))}
+                  icon={DollarSign}
+                  color="bg-red-100 text-red-600"
+                  label="Taxas da Cakto"
+                  value={formatBRL(total(paid, "fee"))}
                 >
-                  <Change now={customers(paid)} before={customers(paidBefore)} />
+                  <p className="text-slate-500">
+                    {percent(total(paid, "fee"), sum(paid))} do bruto
+                  </p>
                 </Stat>
                 <Stat
                   icon={DollarSign}
                   color="bg-emerald-100 text-emerald-600"
-                  label="Receita do período"
-                  value={formatBRL(sum(paid))}
+                  label="Líquido (seu)"
+                  value={formatBRL(total(paid, "net"))}
                 >
-                  <Change now={sum(paid)} before={sum(paidBefore)} />
+                  <Change now={total(paid, "net")} before={total(paidBefore, "net")} />
+                </Stat>
+                <Stat
+                  icon={ShoppingBag}
+                  color="bg-violet-100 text-violet-600"
+                  label="Vendas pagas"
+                  value={String(paid.length)}
+                >
+                  <p className="text-slate-500">
+                    {customers(paid)} clientes · ticket{" "}
+                    {paid.length ? formatBRL(Math.round(sum(paid) / paid.length)) : "—"}
+                  </p>
+                </Stat>
+                <Stat
+                  icon={ShoppingBag}
+                  color="bg-emerald-100 text-emerald-600"
+                  label="Líquido hoje"
+                  value={formatBRL(total(paidToday, "net"))}
+                >
+                  <p className="text-slate-500">
+                    {paidToday.length} vendas · bruto {formatBRL(sum(paidToday))}
+                  </p>
+                </Stat>
+                <Stat
+                  icon={ShoppingBag}
+                  color="bg-orange-100 text-orange-600"
+                  label="Aguardando pagamento"
+                  value={String(pending.length)}
+                >
+                  <p className="text-slate-500">{formatBRL(sum(pending))}</p>
                 </Stat>
                 <Stat
                   icon={User}
@@ -657,6 +764,85 @@ function AdminPage() {
                   </p>
                 </Stat>
               </div>
+              <div className="grid gap-3 lg:grid-cols-2">
+                <section className={card}>
+                  <h2 className="mb-2 font-bold">Vendas no período</h2>
+                  <Lines
+                    lines={[
+                      [
+                        "Pix (líquido)",
+                        `${paid.filter((o) => o.method === "Pix").length} · ${formatBRL(
+                          total(
+                            paid.filter((o) => o.method === "Pix"),
+                            "net",
+                          ),
+                        )}`,
+                      ],
+                      [
+                        "Cartão (líquido)",
+                        `${paid.filter((o) => o.method !== "Pix").length} · ${formatBRL(
+                          total(
+                            paid.filter((o) => o.method !== "Pix"),
+                            "net",
+                          ),
+                        )}`,
+                      ],
+                      ["Vendas da oferta principal", String(front.length)],
+                      [
+                        "Com order bump",
+                        `${front.filter((o) => o.bumps > 0).length} (${percent(front.filter((o) => o.bumps > 0).length, front.length)})`,
+                      ],
+                      [
+                        "Compraram o upsell 1",
+                        `${paid.filter((o) => o.plan === "colecao").length} (${percent(paid.filter((o) => o.plan === "colecao").length, front.length)})`,
+                      ],
+                      [
+                        "Compraram o upsell 2",
+                        `${paid.filter((o) => o.plan === "negocio").length} (${percent(paid.filter((o) => o.plan === "negocio").length, front.length)})`,
+                      ],
+                      [
+                        "Pedidos que viraram venda",
+                        `${paid.length} de ${current.length} (${percent(paid.length, current.length)})`,
+                      ],
+                      ["Recusados", String(withStatus("rejected").length)],
+                      ["Expirados ou cancelados", String(withStatus("cancelled").length)],
+                      [
+                        "Reembolsados",
+                        `${withStatus("refunded").length} · ${formatBRL(sum(withStatus("refunded")))}`,
+                      ],
+                      [
+                        "Reembolso pedido, em análise",
+                        String(paid.filter((o) => o.dispute).length),
+                      ],
+                    ]}
+                  />
+                </section>
+                <section className={card}>
+                  <h2 className="mb-2 font-bold">Seu dinheiro</h2>
+                  {data.balance ? (
+                    <Lines
+                      lines={[
+                        ["Disponível para saque", formatBRL(data.balance.available)],
+                        ["A liberar", formatBRL(data.balance.pending)],
+                        ["Reserva de segurança", formatBRL(data.balance.reserved)],
+                      ]}
+                    />
+                  ) : (
+                    <p className="text-sm text-slate-500">
+                      Saldo indisponível agora. Confira no painel da Cakto.
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs text-slate-500">
+                    O saldo é da conta Cakto inteira. Das vendas deste site no período,{" "}
+                    {formatBRL(total(toRelease, "net"))} ainda não chegaram na data de liberação.
+                  </p>
+                </section>
+              </div>
+              <Profit
+                period={`${data.from}:${data.today}`}
+                gross={sum(paid)}
+                net={total(paid, "net")}
+              />
               <Chart orders={all} days={dayList} />
               <section className={card}>
                 <div className="mb-3 flex items-center justify-between gap-2">
@@ -714,7 +900,7 @@ function AdminPage() {
           {data && shown === "produtos" && (
             <section className={card}>
               <Table
-                head={["Produto", "Preço", "Vendas", "Receita"]}
+                head={["Produto", "Preço", "Vendas", "Bruto", "Taxa", "Líquido"]}
                 rows={(Object.keys(PLANS) as PlanId[]).map((plan) => {
                   const sales = paid.filter((o) => o.plan === plan);
                   return [
@@ -724,12 +910,14 @@ function AdminPage() {
                       formatBRL(PLANS[plan].cents),
                       sales.length,
                       formatBRL(sum(sales)),
+                      formatBRL(total(sales, "fee")),
+                      formatBRL(total(sales, "net")),
                     ],
                   ];
                 })}
               />
               <p className="mt-3 text-sm text-slate-500">
-                A receita inclui os order bumps comprados junto.{" "}
+                Os valores incluem os order bumps comprados junto.{" "}
                 {paid.filter((o) => o.bumps > 0).length} vendas tiveram bump.
               </p>
             </section>
@@ -738,7 +926,7 @@ function AdminPage() {
           {data && shown === "anuncios" && (
             <section className={card}>
               <Table
-                head={["Origem · campanha", "Pedidos", "Vendas pagas", "Receita"]}
+                head={["Origem · campanha", "Pedidos", "Vendas pagas", "Bruto", "Líquido"]}
                 rows={groupBy(current, (o) =>
                   o.source ? `${o.source}${o.campaign ? ` · ${o.campaign}` : ""}` : "Sem UTM",
                 ).map(([name, list]) => [
@@ -748,6 +936,7 @@ function AdminPage() {
                     list.length,
                     list.filter(isPaid).length,
                     formatBRL(sum(list.filter(isPaid))),
+                    formatBRL(total(list.filter(isPaid), "net")),
                   ],
                 ])}
               />
