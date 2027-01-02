@@ -15,6 +15,7 @@ import {
   type PlanId,
 } from "./catalog";
 import { accessUrl } from "./entrega.server";
+import { sendAccess, packBumps, unpackBumps } from "./email.server";
 import { sendPurchase } from "./meta.server";
 
 export const API = "https://api.cakto.com.br/public_api";
@@ -245,8 +246,8 @@ export async function createPayment(request: Request) {
           ...(ip ? { ip } : {}),
         },
         items: [{ offerId, quantity: 1 }],
-        // Origem do anúncio: aparece no pedido, na Cakto e no painel.
-        ...(input.utm && Object.keys(input.utm).length ? { metadata: input.utm } : {}),
+        // Origem do anúncio (aparece no painel) e adicionais, usados no e-mail de acesso.
+        metadata: { ...input.utm, ...(bumps.length ? { sck: packBumps(bumps) } : {}) },
         ...(input.method === "pix"
           ? { pixExpiresIn: 1800 }
           : {
@@ -360,18 +361,29 @@ export async function handleWebhook(request: Request) {
       status: string;
       baseAmount?: string;
       paidAt?: string | null;
+      sck?: string | null;
       product?: { id?: string };
-      customer?: { email?: string; phone?: string };
+      customer?: { name?: string; email?: string; phone?: string };
     };
     // A conta tem outros produtos: só os deste site contam.
-    const ours = Object.values(CAKTO).some((item) => item.productId === order.product?.id);
-    if (ours && order.status === "paid") {
+    const plan = (Object.keys(CAKTO) as PlanId[]).find(
+      (id) => CAKTO[id].productId === order.product?.id,
+    );
+    if (plan && order.status === "paid") {
       await sendPurchase({
         id: order.id,
         cents: Math.round(Number(order.baseAmount) * 100),
         paidAt: order.paidAt,
         email: order.customer?.email,
         phone: order.customer?.phone,
+      });
+      // Por último: se o e-mail falhar, a Cakto recebe erro e o aviso pode ser repetido.
+      await sendAccess({
+        orderId: order.id,
+        plan,
+        bumps: unpackBumps(order.sck),
+        email: order.customer?.email,
+        name: order.customer?.name,
       });
     }
     return json({ ok: true });
