@@ -17,6 +17,7 @@ import {
 import { accessUrl } from "./entrega.server";
 import { sendAccess, packBumps, unpackBumps } from "./email.server";
 import { sendPurchase } from "./meta.server";
+import { sendSale } from "./utmify.server";
 
 export const API = "https://api.cakto.com.br/public_api";
 /**
@@ -272,6 +273,7 @@ export async function createPayment(request: Request) {
     const payment = (await response.json()) as {
       id: string;
       status: string;
+      createdAt?: string;
       pix?: { qrCode?: string };
     };
     const reference: Reference = {
@@ -281,7 +283,23 @@ export async function createPayment(request: Request) {
       bumps,
       ...(input.off ? { off: true } : {}),
     };
-    return json(view(config, reference, mapStatus(payment.status), payment.pix?.qrCode));
+    const status = mapStatus(payment.status);
+    // Venda aprovada ou recusada já na criação (cartão) também é informada.
+    await sendSale({
+      orderId: payment.id,
+      status: status === "paid" ? "paid" : status === "rejected" ? "refused" : "waiting_payment",
+      method: input.method,
+      plan: input.plan,
+      cents: totalCents(bumps, input.plan, input.off),
+      createdAt: payment.createdAt,
+      name: input.name,
+      email: input.email.trim().toLowerCase(),
+      phone: digits,
+      document: input.cpf,
+      ip,
+      utm: input.utm,
+    });
+    return json(view(config, reference, status, payment.pix?.qrCode));
   } catch (error) {
     console.error(error);
     return json({ error: "Não foi possível gerar a cobrança. Tente novamente." }, 502);
@@ -360,6 +378,14 @@ export async function handleWebhook(request: Request) {
       id: string;
       status: string;
       baseAmount?: string;
+      fees?: string;
+      paymentMethod?: string;
+      createdAt?: string;
+      utm_source?: string | null;
+      utm_campaign?: string | null;
+      utm_medium?: string | null;
+      utm_content?: string | null;
+      utm_term?: string | null;
       paidAt?: string | null;
       sck?: string | null;
       product?: { id?: string };
@@ -376,6 +402,27 @@ export async function handleWebhook(request: Request) {
         paidAt: order.paidAt,
         email: order.customer?.email,
         phone: order.customer?.phone,
+      });
+      await sendSale({
+        orderId: order.id,
+        status: "paid",
+        method: order.paymentMethod === "pix" ? "pix" : "card",
+        plan,
+        cents: Math.round(Number(order.baseAmount) * 100),
+        feeCents: Math.round(Number(order.fees ?? 0) * 100),
+        createdAt: order.createdAt,
+        paidAt: order.paidAt,
+        name: order.customer?.name,
+        email: order.customer?.email,
+        phone: order.customer?.phone,
+        // O `sck` guarda os adicionais do site: não é origem de anúncio.
+        utm: {
+          utm_source: order.utm_source,
+          utm_campaign: order.utm_campaign,
+          utm_medium: order.utm_medium,
+          utm_content: order.utm_content,
+          utm_term: order.utm_term,
+        },
       });
       // Por último: se o e-mail falhar, a Cakto recebe erro e o aviso pode ser repetido.
       await sendAccess({
