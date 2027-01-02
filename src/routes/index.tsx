@@ -1,8 +1,7 @@
 import { track, step as countStep } from "@/lib/tracking";
 import { useBackRedirect } from "@/lib/back-redirect";
-import { NAME_KEY } from "@/lib/catalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, ArrowLeft, Check, Heart } from "lucide-react";
 import { getQuizResult, quizQuestions } from "@/lib/quiz";
 
@@ -45,11 +44,7 @@ function Index() {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [ready, setReady] = useState(false);
-  const [name, setName] = useState("");
   const [started, setStarted] = useState(false);
-  const [missingName, setMissingName] = useState(false);
-  const nameInput = useRef<HTMLInputElement>(null);
-  const firstName = name.trim().split(/\s+/)[0] ?? "";
   useEffect(() => {
     setReady(true);
   }, []);
@@ -103,16 +98,6 @@ function Index() {
               className="quiz-intro"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!firstName) {
-                  setMissingName(true);
-                  nameInput.current?.focus();
-                  return;
-                }
-                try {
-                  localStorage.setItem(NAME_KEY, name.trim());
-                } catch {
-                  // armazenamento bloqueado: o checkout pede o nome de novo
-                }
                 setStarted(true);
                 window.scrollTo(0, 0);
                 track("Lead");
@@ -126,26 +111,6 @@ function Index() {
               <p className="quiz-description">
                 Filho, neto, casal ou o bichinho da casa: descubra por onde começar o seu.
               </p>
-              <label className="quiz-name-label" htmlFor="quiz-name">
-                Como você se chama?
-              </label>
-              <input
-                ref={nameInput}
-                id="quiz-name"
-                className="quiz-name-input"
-                type="text"
-                autoComplete="given-name"
-                placeholder="Digite seu nome"
-                maxLength={40}
-                value={name}
-                aria-invalid={missingName && !firstName}
-                onChange={(event) => setName(event.target.value)}
-              />
-              {missingName && !firstName && (
-                <p className="quiz-name-error" role="alert">
-                  Digite seu nome para começar.
-                </p>
-              )}
               <button type="submit" className="quiz-next" disabled={!ready}>
                 Quero começar
                 <ArrowRight size={20} />
@@ -180,11 +145,7 @@ function Index() {
                 ))}
               </div>
               <p className="quiz-gallery-note">Imagens ilustrativas.</p>
-              <button
-                type="button"
-                className="quiz-next"
-                onClick={() => nameInput.current?.focus()}
-              >
+              <button type="submit" className="quiz-next" disabled={!ready}>
                 Fazer o meu
                 <ArrowRight size={20} />
               </button>
@@ -205,7 +166,7 @@ function Index() {
               >
                 <span style={{ width: `${((step + 1) / 4) * 100}%` }} />
               </div>
-              <span className="quiz-eyebrow">VAMOS CRIAR ALGO SEU, {firstName.toUpperCase()}</span>
+              <span className="quiz-eyebrow">VAMOS CRIAR ALGO SEU</span>
               <h1>{question.title}</h1>
               <p className="quiz-description">{question.description}</p>
               <div className="quiz-options">
@@ -257,7 +218,7 @@ function Index() {
               <span className="quiz-result-icon">
                 <Check size={28} />
               </span>
-              <span className="quiz-eyebrow">{firstName.toUpperCase()}, SEU PONTO DE PARTIDA</span>
+              <span className="quiz-eyebrow">SEU PONTO DE PARTIDA</span>
               <h1>{result.title}</h1>
               <p className="quiz-description">{result.description}</p>
               <div className="quiz-project">

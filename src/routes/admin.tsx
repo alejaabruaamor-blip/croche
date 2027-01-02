@@ -106,7 +106,7 @@ function useOnline(password: string) {
 
 const STEP_NAMES: [Step, string][] = [
   ["pressel", "Abriu a primeira página"],
-  ["nome", "Colocou o nome"],
+  ["nome", "Tocou em começar"],
   ["quiz", "Terminou o quiz"],
   ["oferta", "Viu a oferta"],
   ["checkout", "Abriu o checkout"],
