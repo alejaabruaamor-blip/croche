@@ -64,6 +64,7 @@ function CheckoutPage() {
       setName((current) => current || (localStorage.getItem(NAME_KEY) ?? ""));
       // No upsell, repete os dados digitados nesta mesma aba.
       const saved = JSON.parse(sessionStorage.getItem(BUYER_KEY) ?? "{}") as Record<string, string>;
+      setName((current) => current || (saved["name"] ?? ""));
       setEmail((current) => current || (saved["email"] ?? ""));
       setPhone((current) => current || (saved["phone"] ?? ""));
       setCpf((current) => current || (saved["cpf"] ?? ""));
@@ -108,11 +109,11 @@ function CheckoutPage() {
   useEffect(() => {
     if (!isValidEmail(email) || !isValidPhone(phone) || !isValidCpf(cpf)) return;
     try {
-      sessionStorage.setItem(BUYER_KEY, JSON.stringify({ email, phone, cpf }));
+      sessionStorage.setItem(BUYER_KEY, JSON.stringify({ name, email, phone, cpf }));
     } catch {
       // armazenamento bloqueado: a cliente digita de novo
     }
-  }, [email, phone, cpf]);
+  }, [name, email, phone, cpf]);
   const missing = [
     !isValidName(name) && "nome",
     !isValidCpf(cpf) && "CPF válido",
