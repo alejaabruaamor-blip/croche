@@ -139,6 +139,11 @@ function RootComponent() {
     // O painel é do dono: não entra nas métricas.
     if (path === "/admin") return;
     captureUtm();
+    if (!document.querySelector('script[src="/utmify.js"]')) {
+      const utmify = document.createElement("script");
+      utmify.src = "/utmify.js";
+      document.head.appendChild(utmify);
+    }
     const etapa = { "/": "pressel", "/oferta": "oferta", "/checkout": "checkout" }[path];
     if (etapa) step(etapa);
     void fetch("/api/pagamentos")
