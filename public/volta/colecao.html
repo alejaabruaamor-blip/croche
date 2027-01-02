@@ -16,7 +16,8 @@ h2{font-size:1.15rem;margin-bottom:12px}ul{list-style:none}li{position:relative;
 <section class="card price"><p>De <s>R$ 17,99</s> por apenas</p><strong>R$ 12,99</strong><span>Você economiza R$ 5,00</span><p class="left">Termina em <b class="clock">15:00</b>. Depois volta ao preço normal.</p><a class="go" href="/checkout?plano=colecao&oferta=volta">QUERO OS 300 GRÁFICOS</a></section>
 <section class="card"><h2>O que você recebe</h2><ul><li>Coleção Premium com 300 gráficos</li><li>Desenhos para família, casal, bebê, pets e fé</li><li>Frases prontas para montar peças</li><li>Você escolhe o gráfico e começa no mesmo dia</li></ul></section>
 <p class="safe">Pagamento único no Pix ou cartão. O acesso aparece na tela depois que o pagamento é confirmado.</p>
-<a class="no" href="/upsell2/index.html">Não, obrigado. Quero continuar sem a coleção.</a></main>
+<a class="no" href="/checkout">Não, obrigado. Quero continuar sem a coleção.</a></main>
 <div class="bar"><a class="go" href="/checkout?plano=colecao&oferta=volta">QUERO OS 300 GRÁFICOS · R$ 12,99</a></div>
+<script>try{if(JSON.parse(localStorage.getItem("pedido-croche")).plan==="essencial")document.querySelector(".no").href="/checkout?plano=essencial"}catch(e){}</script>
 <script src="/volta/volta.js?v=2" data-plan="colecao" data-normal="/checkout?plano=colecao" data-page="upsell" data-value="12.99"></script><script>(function(){try{const d=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),k="etapa:desconto";if(localStorage.getItem(k)===d)return;localStorage.setItem(k,d);let s;try{s=JSON.parse(localStorage.getItem("utm-croche")||"{}").utm_source}catch(e){}fetch("/api/evento",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({step:"desconto",source:s}),keepalive:true}).catch(()=>{})}catch(e){}})()</script>
 </body></html>

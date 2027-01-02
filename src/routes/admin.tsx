@@ -793,12 +793,12 @@ function AdminPage() {
                         `${front.filter((o) => o.bumps > 0).length} (${percent(front.filter((o) => o.bumps > 0).length, front.length)})`,
                       ],
                       [
-                        "Compraram o upsell 1",
-                        `${paid.filter((o) => o.plan === "colecao").length} (${percent(paid.filter((o) => o.plan === "colecao").length, front.length)})`,
+                        "Upsell 1 (treinamento)",
+                        `${paid.filter((o) => o.plan === "negocio").length} (${percent(paid.filter((o) => o.plan === "negocio").length, front.length)})`,
                       ],
                       [
-                        "Compraram o upsell 2",
-                        `${paid.filter((o) => o.plan === "negocio").length} (${percent(paid.filter((o) => o.plan === "negocio").length, front.length)})`,
+                        "Upsell 2 (300 gráficos)",
+                        `${paid.filter((o) => o.plan === "colecao").length} (${percent(paid.filter((o) => o.plan === "colecao").length, front.length)})`,
                       ],
                       [
                         "Pedidos que viraram venda",

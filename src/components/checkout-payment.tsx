@@ -107,9 +107,9 @@ function useUpsellRedirect(order: OrderView) {
     order.status !== "paid"
       ? ""
       : !isUpsell(order.plan)
-        ? "/upsell/index.html"
-        : order.plan === "colecao"
-          ? "/upsell2/index.html"
+        ? "/upsell2/index.html"
+        : order.plan === "negocio"
+          ? "/upsell/index.html"
           : "";
   const key = `foi-upsell:${order.id}`;
 
@@ -199,18 +199,18 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
       ))}
       {order.status === "paid" && !isUpsell(order.plan) && (
         <a
-          href="/upsell/index.html"
-          className="block rounded-xl border-2 border-[#a91f2b] px-4 py-3 font-extrabold text-[#a91f2b]"
-        >
-          Oferta especial: Coleção Premium com 300 gráficos por R$ 17,99
-        </a>
-      )}
-      {order.status === "paid" && order.plan === "colecao" && (
-        <a
           href="/upsell2/index.html"
           className="block rounded-xl border-2 border-[#a91f2b] px-4 py-3 font-extrabold text-[#a91f2b]"
         >
           Oferta especial: treinamento Do Crochê às Vendas por R$ 27,99
+        </a>
+      )}
+      {order.status === "paid" && order.plan === "negocio" && (
+        <a
+          href="/upsell/index.html"
+          className="block rounded-xl border-2 border-[#a91f2b] px-4 py-3 font-extrabold text-[#a91f2b]"
+        >
+          Oferta especial: Coleção Premium com 300 gráficos por R$ 17,99
         </a>
       )}
       {order.status === "paid" && isUpsell(order.plan) && (
