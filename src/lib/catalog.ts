@@ -18,7 +18,7 @@ export const PLANS = {
   negocio: {
     title: "Do Crochê às Vendas — Treinamento",
     cents: 1599,
-    offCents: 1299,
+    offCents: 999,
   },
 } as const;
 

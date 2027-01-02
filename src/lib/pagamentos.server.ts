@@ -50,7 +50,7 @@ export const CAKTO: Record<
     productId: "fa3c2af8-41a1-4634-a2bc-ebdff1a591f0",
     link: "LINK_NEGOCIO",
     offers: ["x79bkvc"],
-    offOffer: "ysxiqzs",
+    offOffer: "iemvf8g",
   },
 };
 

@@ -65,7 +65,7 @@ describe("pagamentos Cakto", () => {
   it.each([
     ["completo", "7pfy4rt", 1999],
     ["colecao", "roh56kb", 1299],
-    ["negocio", "ysxiqzs", 1299],
+    ["negocio", "iemvf8g", 999],
   ])("cobra o desconto do plano %s só pela oferta certa", async (plan, offerId, cents) => {
     vi.stubEnv("ENTREGA_KEY", "a".repeat(64));
     const result = await (await post(body({ plan, off: true }))).json();
