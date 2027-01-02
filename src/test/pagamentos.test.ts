@@ -65,7 +65,7 @@ describe("pagamentos Cakto", () => {
   it.each([
     ["completo", "7pfy4rt", 1999],
     ["colecao", "roh56kb", 1299],
-    ["negocio", "siivnh3", 1999],
+    ["negocio", "ysxiqzs", 1299],
   ])("cobra o desconto do plano %s só pela oferta certa", async (plan, offerId, cents) => {
     vi.stubEnv("ENTREGA_KEY", "a".repeat(64));
     const result = await (await post(body({ plan, off: true }))).json();
@@ -90,7 +90,7 @@ describe("pagamentos Cakto", () => {
     ["essencial", "rjj2t7e", 1090],
     ["completo", "6jpywkd", 2990],
     ["colecao", "37nro9o", 1799],
-    ["negocio", "39q7nyw", 2799],
+    ["negocio", "x79bkvc", 1599],
   ])("gera o Pix do plano %s com a oferta e o valor certos", async (plan, offerId, cents) => {
     vi.stubEnv("ENTREGA_KEY", "a".repeat(64));
     const result = await (await post(body({ plan }))).json();

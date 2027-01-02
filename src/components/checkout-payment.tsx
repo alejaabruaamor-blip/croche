@@ -202,7 +202,7 @@ export function OrderPanel({ order, onRestart }: { order: OrderView; onRestart: 
           href="/upsell2/index.html"
           className="block rounded-xl border-2 border-[#a91f2b] px-4 py-3 font-extrabold text-[#a91f2b]"
         >
-          Oferta especial: treinamento Do Crochê às Vendas por R$ 27,99
+          Oferta especial: treinamento Do Crochê às Vendas por R$ 15,99
         </a>
       )}
       {order.status === "paid" && order.plan === "negocio" && (

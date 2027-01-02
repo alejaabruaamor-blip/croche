@@ -49,8 +49,8 @@ export const CAKTO: Record<
   negocio: {
     productId: "fa3c2af8-41a1-4634-a2bc-ebdff1a591f0",
     link: "LINK_NEGOCIO",
-    offers: ["39q7nyw"],
-    offOffer: "siivnh3",
+    offers: ["x79bkvc"],
+    offOffer: "ysxiqzs",
   },
 };
 
